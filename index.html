@@ -42,8 +42,8 @@
   }
   .start-sub { color: var(--muted); font-size: 0.9rem; margin: 6px 0 20px; text-align: center; max-width: 720px; line-height: 1.45; }
   .hero-grid {
-    display: grid; grid-template-columns: repeat(auto-fit, minmax(215px, 1fr));
-    gap: 14px; width: min(960px, 100%); margin-bottom: 20px;
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 12px; width: min(1060px, 100%); margin-bottom: 18px;
   }
   .hero-card {
     background: rgba(15, 23, 42, 0.85); border: 2px solid rgba(148, 163, 184, 0.25);
@@ -554,6 +554,10 @@ const SFX = (() => {
     rock: () => tone(140, 52, 0.24, 'sawtooth', 0.11),
     shadow: () => tone(310, 95, 0.22, 'sawtooth', 0.09),
     venom: () => tone(420, 190, 0.18, 'sawtooth', 0.075),
+    light: () => tone(1280, 620, 0.12, 'triangle', 0.08),
+    blink: () => tone(780, 1520, 0.11, 'sine', 0.075),
+    rage: () => tone(120, 42, 0.28, 'sawtooth', 0.12),
+    slam: () => tone(170, 48, 0.22, 'square', 0.11),
     cancel: () => tone(260, 160, 0.09, 'sine', 0.05),
     lvl: () => [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => tone(f, f * 1.02, 0.15, 'triangle', 0.09), i * 65)),
     die: () => tone(380, 45, 0.55, 'sawtooth', 0.12),
@@ -581,106 +585,160 @@ const HERO_DEFS = {
   rock: {
     id: 'rock', name: 'Rock', attr: 'STR', attrName: 'Strength', element: 'Đá', color: '#f59e0b',
     peak: 'Khỏe nhất Mid · Phụ Late · Đánh thường + Phép',
-    desc: 'Chiến binh người đá khổng lồ. Quăng đá lở gây choáng, bật giáp phản sát thương, nhổ cây đánh lan và hóa to tăng % STR.',
+    desc: 'Chiến binh người đá khổng lồ. Quăng đá lở gây choáng, bật giáp phản sát thương, nhổ cây làm vũ khí đánh lan và hóa to tăng % STR.',
     innateName: 'Craggy Skin (Nội tại — Tăng theo cấp)',
     innateDesc: h => {
       const lv = h ? h.lv : 1;
-      const perStr = (0.20 + 0.025 * (lv - 1)).toFixed(3);
-      const cap = Math.min(68, 38 + lv * 1.5).toFixed(0);
-      const armPer10 = (0.4 + 0.08 * (lv - 1)).toFixed(2);
+      const perStr = (0.18 + 0.018 * (lv - 1)).toFixed(3);
+      const cap = Math.min(60, 34 + lv * 1.3).toFixed(0);
+      const armPer10 = (0.35 + 0.06 * (lv - 1)).toFixed(2);
       return `Mỗi 1 STR tăng +${perStr}% Kháng Phép (tối đa ${cap}%) và mỗi 10 STR tặng +${armPer10} Giáp. Càng lên cấp càng cứng cáp.`;
     },
     innateActive: false,
-    baseHp: 560, baseMana: 150, baseDmg: 22, baseArmor: 2.5, baseSpeed: 295, range: 150, bat: 1.55,
-    str: 28, agi: 12, int: 14, strG: 4.2, agiG: 1.2, intG: 1.6,
+    baseHp: 580, baseMana: 155, baseDmg: 20, baseArmor: 2.5, baseSpeed: 295, range: 150, bat: 1.58,
+    str: 28, agi: 12, int: 14, strG: 3.9, agiG: 1.2, intG: 1.6,
     skills: {
-      q: { name: 'Avalanche', type: 'ground', maxLv: 4, range: 520, radius: 165, cd: [14,13,12,11], mana: [75,85,95,105], desc: 'Target vùng đất: Ném loạt đá lở gây 85/145/205/270 (+1.1×STR) sát thương phép và làm choáng 1.2/1.4/1.6/1.8s.' },
-      w: { name: 'Stone Guard', type: 'self', maxLv: 4, cd: [15,14,13,12], mana: [55,60,65,70], desc: 'Bản thân: +8/13/18/24 Giáp và phản lại 28%/38%/48%/60% sát thương trong 4.5s.' },
-      e: { name: 'Tree Grab', type: 'tree', maxLv: 4, range: 260, cd: [14,12,10,8], mana: [40,40,40,40], desc: 'Target cây: Nhổ 1 cái cây làm vũ khí trong 10s, +22/36/52/70 Sát thương và đánh lan 65% trong bán kính 175.' },
-      r: { name: 'Grow', type: 'passive', maxLv: 3, reqLv: [6,12,18], desc: 'Chiêu cuối (Nội tại): To lớn hơn mỗi cấp, thêm đá bay quanh, +16%/30%/46% STR và +30/60/95 Sát thương.' }
+      q: { name: 'Avalanche', type: 'ground', maxLv: 4, range: 520, radius: 165, cd: [14,13,12,11], mana: [75,85,95,105], desc: 'Target vùng đất: Ném loạt đá lở gây 80/130/180/235 (+0.9×STR) sát thương phép và làm choáng 1.2/1.4/1.6/1.8s.' },
+      w: { name: 'Stone Guard', type: 'self', maxLv: 4, cd: [15,14,13,12], mana: [55,60,65,70], desc: 'Bản thân: +8/12/16/21 Giáp và phản lại 24%/32%/40%/48% sát thương trong 4.5s.' },
+      e: { name: 'Tree Grab', type: 'tree', maxLv: 4, range: 290, cd: [13,11,9,7], mana: [40,40,40,40], desc: 'BẮT BUỘC target trực tiếp vào 1 cái cây trong tầm: Nhổ cây làm vũ khí trong 10s, +18/30/44/60 Sát thương và đánh lan 55% trong bán kính 175.' },
+      r: { name: 'Grow', type: 'passive', maxLv: 3, reqLv: [6,12,18], desc: 'Chiêu cuối (Nội tại): To lớn hơn mỗi cấp, thêm đá bay quanh, +12%/20%/30% STR và +15/30/48 Sát thương.' }
     },
     talents: [
-      { lv: 10, a: { text: '+14 STR', apply: h => { h.bonusStr += 14; } }, b: { text: '+25 Tốc chạy', apply: h => { h.bonusSpeed += 25; } } },
-      { lv: 12, a: { text: 'Avalanche +110 Dmg', apply: h => { h.tMod.qDmg = (h.tMod.qDmg||0) + 110; } }, b: { text: 'Stone Guard +10 Giáp', apply: h => { h.tMod.wArmor = (h.tMod.wArmor||0) + 10; } } },
-      { lv: 15, a: { text: 'Tree Grab +55 Dmg', apply: h => { h.tMod.eDmg = (h.tMod.eDmg||0) + 55; } }, b: { text: '+450 Max HP', apply: h => { h.bonusHp += 450; } } }
+      { lv: 10, a: { text: '+12 STR', apply: h => { h.bonusStr += 12; } }, b: { text: '+24 Tốc chạy', apply: h => { h.bonusSpeed += 24; } } },
+      { lv: 12, a: { text: 'Avalanche +90 Dmg', apply: h => { h.tMod.qDmg = (h.tMod.qDmg||0) + 90; } }, b: { text: 'Stone Guard +8 Giáp', apply: h => { h.tMod.wArmor = (h.tMod.wArmor||0) + 8; } } },
+      { lv: 15, a: { text: 'Tree Grab +38 Dmg', apply: h => { h.tMod.eDmg = (h.tMod.eDmg||0) + 38; } }, b: { text: '+400 Max HP', apply: h => { h.bonusHp += 400; } } }
     ]
   },
   ice: {
     id: 'ice', name: 'Ice', attr: 'INT', attrName: 'Intelligence', element: 'Băng', color: '#38bdf8',
     peak: 'Khỏe nhất Early · Phụ Mid · Chuyên Phép',
-    desc: 'Pháp sư băng giá điều khiển bão tuyết. Nổ băng diện rộng, đóng băng mục tiêu, hồi mana liên tục và gọi bão tuyết hủy diệt.',
+    desc: 'Pháp sư băng giá điều khiển bão tuyết. Nổ băng diện rộng, đóng băng mục tiêu, hồi mana liên tục và vận bão tuyết hủy diệt.',
     innateName: 'Blueheart Floe (Nội tại — Tăng theo cấp)',
     innateDesc: h => {
       const lv = h ? h.lv : 1;
       const mnPct = Math.round(35 + lv * 5);
-      const ampPct = (lv * 1.5).toFixed(1);
+      const ampPct = (lv * 1.25).toFixed(1);
       return `Tăng +${mnPct}% hiệu quả hồi Mana và +${ampPct}% Khuếch đại Sát thương Phép. Mạnh dần theo từng cấp độ.`;
     },
     innateActive: false,
-    baseHp: 450, baseMana: 200, baseDmg: 18, baseArmor: 1.5, baseSpeed: 290, range: 320, bat: 1.5,
-    str: 18, agi: 14, int: 28, strG: 2.2, agiG: 1.5, intG: 4.0,
+    baseHp: 470, baseMana: 205, baseDmg: 17, baseArmor: 1.5, baseSpeed: 290, range: 320, bat: 1.52,
+    str: 18, agi: 14, int: 28, strG: 2.3, agiG: 1.5, intG: 3.7,
     skills: {
-      q: { name: 'Crystal Nova', type: 'ground', maxLv: 4, range: 600, radius: 210, cd: [10,9,8,7], mana: [85,100,115,130], desc: 'Target vùng đất: Nổ băng gây 110/175/245/320 (+1.2×INT) sát thương phép và làm chậm 35% trong 3.5s.' },
-      w: { name: 'Frostbite', type: 'unit', maxLv: 4, range: 460, cd: [9,8,7,6], mana: [75,85,95,105], desc: 'Target đơn vị địch: Đóng băng giữ chân & cấm đánh 1.6/2.0/2.4/2.8s, gây 70/95/120/150 (+0.5×INT) sát thương/giây.' },
+      q: { name: 'Crystal Nova', type: 'ground', maxLv: 4, range: 590, radius: 205, cd: [10,9,8,7], mana: [85,100,115,130], desc: 'Target vùng đất: Nổ băng gây 100/155/215/280 (+1.05×INT) sát thương phép và làm chậm 35% trong 3.5s.' },
+      w: { name: 'Frostbite', type: 'unit', maxLv: 4, range: 460, cd: [9,8,7,6], mana: [75,85,95,105], desc: 'Target đơn vị địch: Đóng băng giữ chân & cấm đánh 1.5/1.9/2.3/2.7s, gây 60/85/110/135 (+0.45×INT) sát thương/giây.' },
       e: { name: 'Arcane Aura', type: 'passive', maxLv: 4, desc: 'Nội tại: Hồi +2.5/4.5/6.5/9 Mana/s cho đồng minh xung quanh (gấp đôi cho Ice).' },
-      r: { name: 'Freezing Field', type: 'self', maxLv: 3, reqLv: [6,12,18], cd: [46,42,38], mana: [160,210,260], desc: 'Chiêu cuối (Đứng yên Channel 6s — bị choáng sẽ mất luôn): Bão tuyết bán kính 340/370/400, +12/18/25 Giáp & 25% Kháng Phép, 14/17/20 vụ nổ/s gây 125/210/315 (+0.9×INT) dmg.' }
+      r: { name: 'Freezing Field', type: 'self', maxLv: 3, reqLv: [6,12,18], cd: [46,42,38], mana: [160,210,260], desc: 'Chiêu cuối (Đứng yên Channel 6s — bị choáng sẽ mất luôn): Bão tuyết bán kính 330/360/390, +10/16/22 Giáp & 22% Kháng Phép, 12/15/18 vụ nổ/s gây 92/150/220 (+0.68×INT) dmg.' }
     },
     talents: [
-      { lv: 10, a: { text: '+18 INT', apply: h => { h.bonusInt += 18; } }, b: { text: '+300 Max HP', apply: h => { h.bonusHp += 300; } } },
-      { lv: 12, a: { text: 'Crystal Nova +130 Dmg', apply: h => { h.tMod.qDmg = (h.tMod.qDmg||0) + 130; } }, b: { text: 'Frostbite +0.8s Giữ chân', apply: h => { h.tMod.wDur = (h.tMod.wDur||0) + 0.8; } } },
-      { lv: 15, a: { text: 'Freezing Field +95 Dmg/nổ', apply: h => { h.tMod.rDmg = (h.tMod.rDmg||0) + 95; } }, b: { text: '-20% Hồi chiêu', apply: h => { h.cdr = (h.cdr||0) + 0.2; } } }
+      { lv: 10, a: { text: '+16 INT', apply: h => { h.bonusInt += 16; } }, b: { text: '+290 Max HP', apply: h => { h.bonusHp += 290; } } },
+      { lv: 12, a: { text: 'Crystal Nova +100 Dmg', apply: h => { h.tMod.qDmg = (h.tMod.qDmg||0) + 100; } }, b: { text: 'Frostbite +0.7s Giữ chân', apply: h => { h.tMod.wDur = (h.tMod.wDur||0) + 0.7; } } },
+      { lv: 15, a: { text: 'Freezing Field +60 Dmg/nổ', apply: h => { h.tMod.rDmg = (h.tMod.rDmg||0) + 60; } }, b: { text: '-18% Hồi chiêu', apply: h => { h.cdr = (h.cdr||0) + 0.18; } } }
     ]
   },
   shadow: {
     id: 'shadow', name: 'Shadow', attr: 'AGI', attrName: 'Agility', element: 'Bóng Tối', color: '#c084fc',
-    peak: 'Khỏe nhất Late · Phụ Mid · Đánh thường cực mạnh',
-    desc: 'Thực thể bóng tối thu thập linh hồn. Tích stack tăng sát thương tay cực đại, trừ giáp kẻ địch và gồng nổ sóng linh hồn làm hoảng sợ.',
+    peak: 'Khỏe nhất Late · Phụ Mid · Xạ thủ linh hồn cân bằng',
+    desc: 'Thực thể bóng tối thu thập linh hồn. Tích stack tăng sát thương tay ổn định về cuối trận, trừ giáp địch và vận sóng linh hồn gây hoảng sợ.',
     innateName: 'Necromastery (Nội tại — Tăng theo cấp)',
     innateDesc: h => {
       const lv = h ? h.lv : 1;
-      const perStack = (10 + 0.75 * (lv - 1)).toFixed(1);
-      const maxS = 16 + Math.floor(lv / 2);
+      const perStack = (1.4 + 0.11 * (lv - 1)).toFixed(2);
+      const maxS = 12 + Math.floor(lv / 2);
       const cur = h ? h.souls : 0;
-      return `Mỗi lasthit nhận +${perStack} Sát thương (tối đa ${maxS} stack, hiện tại ${cur}/${maxS}). Mất 5 stack khi chết. Càng lên cấp mỗi stack càng mạnh.`;
+      return `Mỗi lasthit nhận +${perStack} Sát thương (tối đa ${maxS} stack, hiện tại ${cur}/${maxS} = +${Math.round(cur * (1.4 + 0.11 * (lv - 1)))} dmg). Mất 4 stack khi chết.`;
     },
     innateActive: false,
-    baseHp: 490, baseMana: 165, baseDmg: 20, baseArmor: 2, baseSpeed: 308, range: 400, bat: 1.38,
-    str: 20, agi: 26, int: 17, strG: 2.6, agiG: 4.0, intG: 2.0,
+    baseHp: 485, baseMana: 165, baseDmg: 17, baseArmor: 2, baseSpeed: 304, range: 395, bat: 1.44,
+    str: 19, agi: 23, int: 17, strG: 2.5, agiG: 3.6, intG: 2.0,
     skills: {
-      q: { name: 'Shadowraze', type: 'ground', maxLv: 4, range: 540, radius: 155, cd: [7,6.5,6,5.5], mana: [65,70,75,80], desc: 'Target vùng đất: Thiêu rụi mục tiêu gây 95/160/225/295 (+0.85×AGI) sát thương phép; đánh trúng liên tiếp cộng dồn +55 dmg.' },
-      w: { name: 'Shadow Frenzy', type: 'self', maxLv: 4, cd: [14,13,12,11], mana: [50,55,60,65], desc: 'Bản thân: +45/70/95/125 Attack Speed và +18%/24%/30%/36% Tốc chạy trong 5s.' },
-      e: { name: 'Dark Presence', type: 'passive', maxLv: 4, desc: 'Nội tại (Aura 540): Trừ 3/5/7/9 Giáp và tăng 10%/16%/22%/28% sát thương phép mà kẻ địch xung quanh phải chịu.' },
-      r: { name: 'Requiem of Souls', type: 'self', maxLv: 3, reqLv: [6,12,18], cd: [50,45,40], mana: [150,185,220], desc: 'Chiêu cuối (Đứng yên Channel 1.5s — bị choáng sẽ mất luôn): Nổ sóng linh hồn bán kính 430, gây 180/290/420 (+16×Stack) dmg phép và Hoảng Sợ 1.8/2.2/2.6s.' }
+      q: { name: 'Shadowraze', type: 'ground', maxLv: 4, range: 540, radius: 150, cd: [7.5,7,6.5,6], mana: [65,70,75,80], desc: 'Target vùng đất: Thiêu rụi mục tiêu gây 85/140/200/260 (+0.72×AGI) sát thương phép; đánh trúng liên tiếp cộng dồn +42 dmg.' },
+      w: { name: 'Shadow Frenzy', type: 'self', maxLv: 4, cd: [14,13,12,11], mana: [50,55,60,65], desc: 'Bản thân: +32/50/68/88 Attack Speed và +14%/18%/22%/26% Tốc chạy trong 5s.' },
+      e: { name: 'Dark Presence', type: 'passive', maxLv: 4, desc: 'Nội tại (Aura 520): Trừ 2/3.5/5/6.5 Giáp và tăng 8%/13%/18%/23% sát thương phép mà kẻ địch xung quanh phải chịu.' },
+      r: { name: 'Requiem of Souls', type: 'self', maxLv: 3, reqLv: [6,12,18], cd: [50,45,40], mana: [150,185,220], desc: 'Chiêu cuối (Đứng yên Channel 1.5s — bị choáng sẽ mất luôn): Nổ sóng linh hồn bán kính 420, gây 165/260/360 (+7×Stack) dmg phép và Hoảng Sợ 1.6/2.0/2.4s.' }
     },
     talents: [
-      { lv: 10, a: { text: '+16 AGI', apply: h => { h.bonusAgi += 16; } }, b: { text: '+30 Tốc đánh', apply: h => { h.bonusAs += 30; } } },
-      { lv: 12, a: { text: 'Shadowraze +110 Dmg', apply: h => { h.tMod.qDmg = (h.tMod.qDmg||0) + 110; } }, b: { text: 'Dark Presence -4 Giáp', apply: h => { h.tMod.eArm = (h.tMod.eArm||0) + 4; } } },
-      { lv: 15, a: { text: '+45 Sát thương tay', apply: h => { h.bonusDmg += 45; } }, b: { text: '+22% Hút máu đánh thường', apply: h => { h.lifesteal = (h.lifesteal||0) + 0.22; } } }
+      { lv: 10, a: { text: '+13 AGI', apply: h => { h.bonusAgi += 13; } }, b: { text: '+24 Tốc đánh', apply: h => { h.bonusAs += 24; } } },
+      { lv: 12, a: { text: 'Shadowraze +90 Dmg', apply: h => { h.tMod.qDmg = (h.tMod.qDmg||0) + 90; } }, b: { text: 'Dark Presence -2.5 Giáp', apply: h => { h.tMod.eArm = (h.tMod.eArm||0) + 2.5; } } },
+      { lv: 15, a: { text: '+24 Sát thương tay', apply: h => { h.bonusDmg += 24; } }, b: { text: '+18% Hút máu đánh thường', apply: h => { h.lifesteal = (h.lifesteal||0) + 0.18; } } }
     ]
   },
   venom: {
     id: 'venom', name: 'Venom', attr: 'INT', attrName: 'Intelligence', element: 'Độc Tố', color: '#84cc16',
     peak: 'Khỏe nhất Early · Phụ Mid · Chuyên Phép & Cấu Rỉa DPS',
-    desc: 'Sinh vật độc tố nguy hiểm. Phun độc làm chậm và giảm sát thương địch, cắn độc lấy tầm nhìn chuẩn, dựng cọc rắn độc và gieo dịch bệnh lan rộng.',
+    desc: 'Sinh vật độc tố nguy hiểm. Phun luồng sóng độc theo hàng dọc làm chậm và giảm sát thương địch, cắn độc lấy tầm nhìn chuẩn, dựng cọc rắn độc và gieo dịch bệnh lan rộng.',
     innateName: 'Venomous Touch (Nội tại — Tăng theo cấp)',
     innateDesc: h => {
       const lv = h ? h.lv : 1;
       const pct = 30 + (lv - 1);
-      return `Mỗi đòn đánh thường, chiêu thức hoặc phát bắn từ Plague Ward gây DPS phép 5s = ${pct}% sát thương đánh thường (+1%/cấp), làm chậm và cộng dồn tối đa 5 stack.`;
+      return `Mỗi đòn đánh thường, chiêu thức hoặc phát bắn từ Plague Ward gây DPS phép 5s = ${pct}% sát thương đánh thường (+1%/cấp), làm chậm và cộng dồn tối đa 4 stack.`;
     },
     innateActive: false,
-    baseHp: 480, baseMana: 195, baseDmg: 19, baseArmor: 2, baseSpeed: 292, range: 370, bat: 1.48,
-    str: 20, agi: 16, int: 27, strG: 2.5, agiG: 1.8, intG: 3.8,
+    baseHp: 495, baseMana: 195, baseDmg: 17, baseArmor: 2, baseSpeed: 292, range: 370, bat: 1.50,
+    str: 20, agi: 16, int: 26, strG: 2.5, agiG: 1.8, intG: 3.5,
     skills: {
-      q: { name: 'Venomous Gale', type: 'ground', maxLv: 4, range: 600, radius: 155, cd: [13,12,11,10], mana: [80,90,100,110], desc: 'Target vùng đất: Phun sóng độc làm chậm 35%/40%/45%/50%, gây DPS 6s và giảm 18%/24%/30%/36% mọi sát thương mục tiêu gây ra.' },
-      w: { name: 'Snakebite', type: 'unit', maxLv: 4, range: 460, cd: [10,9,8,7], mana: [70,80,90,100], desc: 'Target đơn vị địch: Cắn độc gây 45/75/105/140 (+0.55×INT) DPS trong 6s và cho True Sight (nhìn rõ mục tiêu) suốt thời gian tác dụng.' },
-      e: { name: 'Plague Ward', type: 'ground', maxLv: 4, range: 520, radius: 42, cd: [5,5,5,5], mana: [30,30,30,30], desc: 'Target vị trí đất: Dựng cọc rắn độc tồn tại 25s (CD 5s), tự bắn gây sát thương riêng và kích hoạt cả Nội tại của Venom mỗi lần bắn.' },
-      r: { name: 'Noxious Plague', type: 'unit', maxLv: 3, reqLv: [6,12,18], range: 500, cd: [44,38,32], mana: [150,195,240], desc: 'Chiêu cuối (Target địch): Gây dịch độc 5.5s lên mục tiêu đầu tiên VÀ lan hiệu ứng (Nội tại, sát thương R, cùng Q/W nếu đang dính) ra xung quanh.' }
+      q: { name: 'Venomous Gale', type: 'line', maxLv: 4, range: 620, length: 620, width: 108, cd: [13,12,11,10], mana: [80,90,100,110], desc: 'Định hướng hàng dọc: Phóng luồng sóng độc bay thẳng xuyên qua mục tiêu trên đường bay, làm chậm 35%/40%/45%/50%, gây DPS 6s và giảm 16%/22%/28%/34% mọi sát thương mục tiêu gây ra.' },
+      w: { name: 'Snakebite', type: 'unit', maxLv: 4, range: 460, cd: [10,9,8,7], mana: [70,80,90,100], desc: 'Target đơn vị địch: Cắn độc gây 40/65/90/120 (+0.48×INT) DPS trong 6s và cho True Sight (nhìn rõ mục tiêu) suốt thời gian tác dụng.' },
+      e: { name: 'Plague Ward', type: 'ground', maxLv: 4, range: 510, radius: 42, cd: [5,5,5,5], mana: [30,30,30,30], desc: 'Target vị trí đất: Dựng cọc rắn độc tồn tại 25s (CD 5s), tự bắn gây sát thương riêng và kích hoạt cả Nội tại của Venom mỗi lần bắn.' },
+      r: { name: 'Noxious Plague', type: 'unit', maxLv: 3, reqLv: [6,12,18], range: 490, cd: [44,38,32], mana: [150,195,240], desc: 'Chiêu cuối (Target địch): Gây dịch độc 5.5s lên mục tiêu đầu tiên VÀ lan hiệu ứng (Nội tại, sát thương R, cùng Q/W nếu đang dính) ra xung quanh.' }
     },
     talents: [
-      { lv: 10, a: { text: '-3.5s CD Venomous Gale', apply: h => { h.tMod.qCd = (h.tMod.qCd||0) + 3.5; } }, b: { text: '+16 INT', apply: h => { h.bonusInt += 16; } } },
+      { lv: 10, a: { text: '-3.5s CD Venomous Gale', apply: h => { h.tMod.qCd = (h.tMod.qCd||0) + 3.5; } }, b: { text: '+15 INT', apply: h => { h.bonusInt += 15; } } },
       { lv: 12, a: { text: 'Q trúng mỗi tướng tạo 2 Plague Ward', apply: h => { h.tMod.qWards = true; } }, b: { text: '-2s CD Plague Ward (5s → 3s)', apply: h => { h.tMod.eCd = (h.tMod.eCd||0) + 2; } } },
       { lv: 15, a: { text: '-14s CD Noxious Plague', apply: h => { h.tMod.rCd = (h.tMod.rCd||0) + 14; } }, b: { text: '×2 Dam & ×2 Máu Plague Ward', apply: h => { h.tMod.ward2x = true; } } }
+    ]
+  },
+  light: {
+    id: 'light', name: 'Light', attr: 'AGI', attrName: 'Agility', element: 'Ánh Sáng', color: '#fde047',
+    peak: 'Khỏe nhất Late · Phụ Mid · Cận chiến siêu tốc',
+    desc: 'Kiếm sĩ ánh sáng cận chiến tốc độ cực cao. Bắn tia sét làm mù và chậm địch, dịch chuyển chớp nhoáng tăng tốc, kích tốc đánh và chém đôi tia chớp.',
+    innateName: 'Velocity Grace (Nội tại — Tăng theo cấp)',
+    innateDesc: h => {
+      const lv = h ? h.lv : 1;
+      const per10 = (0.28 + 0.03 * (lv - 1)).toFixed(3);
+      const curBonus = h ? (h.innateAgiBonus || 0).toFixed(1) : '0.0';
+      return `Mỗi 10 Tốc chạy tăng +${per10} Agility (hiện tại +${curBonus} AGI → tăng Tốc đánh, Giáp và Sát thương). Càng chạy nhanh càng mạnh.`;
+    },
+    innateActive: false,
+    baseHp: 515, baseMana: 170, baseDmg: 17, baseArmor: 2, baseSpeed: 310, range: 155, bat: 1.40,
+    str: 21, agi: 23, int: 16, strG: 2.6, agiG: 3.5, intG: 1.9,
+    skills: {
+      q: { name: 'Flash Bolt', type: 'unit', maxLv: 4, range: 500, cd: [10,9,8,7], mana: [65,75,85,95], desc: 'Target đơn vị địch: Bắn 1 tia sét gây 80/130/185/245 (+0.78×AGI) sát thương phép, làm Mù (50%/60%/70%/80% đánh trượt) và làm chậm 28%/34%/40%/45% trong 3/3.5/4/4.5s.' },
+      w: { name: 'Light Blink', type: 'ground', maxLv: 4, range: 540, radius: 44, cd: [11,9.5,8,6.5], mana: [55,55,55,55], desc: 'Target vị trí đất: Dịch chuyển tức thì tới điểm đã chọn và tăng +20%/26%/32%/38% Tốc chạy trong 3.5s.' },
+      e: { name: 'Radiant Surge', type: 'self', maxLv: 4, cd: [14,13,12,11], mana: [50,55,60,65], desc: 'Bản thân: Tăng +38/62/86/110 Tốc đánh và +15%/21%/27%/33% Tốc chạy trong 5s.' },
+      r: { name: 'Twin Flash', type: 'passive', maxLv: 3, reqLv: [6,12,18], desc: 'Chiêu cuối (Nội tại): Đòn đánh thường có 15%/25%/35% tỉ lệ đánh thêm 1 lần ngay lập tức (gấp đôi sát thương) và tăng +20%/28%/36% Tốc chạy trong 1.5s.' }
+    },
+    talents: [
+      { lv: 10, a: { text: '+26 Tốc chạy', apply: h => { h.bonusSpeed += 26; } }, b: { text: '+280 Max HP', apply: h => { h.bonusHp += 280; } } },
+      { lv: 12, a: { text: 'Flash Bolt +90 Dmg & +0.8s Mù', apply: h => { h.tMod.qDmg = (h.tMod.qDmg||0) + 90; h.tMod.qBlind = (h.tMod.qBlind||0) + 0.8; } }, b: { text: '-2.2s CD Light Blink', apply: h => { h.tMod.wCd = (h.tMod.wCd||0) + 2.2; } } },
+      { lv: 15, a: { text: 'Twin Flash +10% Tỉ lệ đánh đôi', apply: h => { h.tMod.rChance = (h.tMod.rChance||0) + 0.10; } }, b: { text: '+18% Hút máu đánh thường', apply: h => { h.lifesteal = (h.lifesteal||0) + 0.18; } } }
+    ]
+  },
+  rage: {
+    id: 'rage', name: 'Rage', attr: 'STR', attrName: 'Strength', element: 'Cuồng Nộ', color: '#ef4444',
+    peak: 'Khỏe nhất Mid · Phụ Late · Mở giao tranh & Khống chế AoE',
+    desc: 'Quái thú cuồng nộ cận chiến. Gồng húc mục tiêu gây choáng, nhảy đập làm choáng rồi làm chậm, nổ sóng sung kích cường hóa bản thân và nhấc địch đập liên tục xuống đất.',
+    innateName: 'Colossal (Nội tại — Tăng theo cấp)',
+    innateDesc: h => {
+      const lv = h ? h.lv : 1;
+      const armPer10 = (0.48 + 0.065 * (lv - 1)).toFixed(2);
+      const aoePer10 = (3.0 + 0.35 * (lv - 1)).toFixed(2);
+      const curAoe = h ? Math.round(h.aoeBonus || 0) : 9;
+      const curArm = h ? (h.colossalArmor || 0).toFixed(1) : '1.4';
+      return `Càng nhiều STR càng nhiều Giáp (+${armPer10}/10 STR, hiện +${curArm}) và +AoE cho mọi chiêu (+${aoePer10}/10 STR, tổng hiện +${curAoe} AoE). Càng lên cấp càng áp đảo.`;
+    },
+    innateActive: false,
+    baseHp: 600, baseMana: 155, baseDmg: 22, baseArmor: 2, baseSpeed: 296, range: 155, bat: 1.62,
+    str: 29, agi: 11, int: 14, strG: 4.1, agiG: 1.1, intG: 1.5,
+    skills: {
+      q: { name: 'Onslaught', type: 'unit', maxLv: 4, range: 640, radius: 120, cd: [13,12,11,10], mana: [70,80,90,100], desc: 'Target đơn vị địch: Đứng yên gồng 1.5s rồi phi cực nhanh tới mục tiêu đã chọn, gây 95/155/215/280 (+1.1×STR) sát thương phép diện rộng và làm choáng 1.3/1.6/1.9/2.2s.' },
+      w: { name: 'Leap', type: 'ground', maxLv: 4, range: 540, radius: 165, cd: [12,11,10,9], mana: [65,75,85,95], desc: 'Target vị trí đất: Nhảy tới chỗ đã chọn gây 80/135/190/250 (+0.95×STR) sát thương phép, làm choáng 1.1/1.3/1.5/1.7s và hết choáng sẽ làm chậm 35%/40%/45%/50% trong 2.5s.' },
+      e: { name: 'Shockwave', type: 'self', maxLv: 4, radius: 230, cd: [14,13,12,11], mana: [60,70,80,90], desc: 'Bản thân: Nổ đợt sóng sung kích gây 75/125/180/240 (+0.85×STR) dmg phép xung quanh, sau đó trong 6s được +35/55/75/95 AoE chiêu, +18/32/48/66 Dmg tay và +12%/18%/24%/30% Dmg chiêu.' },
+      r: { name: 'Pulverize', type: 'unit', maxLv: 3, reqLv: [6,12,18], range: 240, radius: 175, cd: [42,36,30], mana: [140,180,220], desc: 'Chiêu cuối (Target địch): Nhấc mục tiêu lên rồi đập liên tục xuống đất 3/4/5 lần, gây 85/130/185 (+0.82×STR) dmg phép diện rộng mỗi lần đập và làm choáng suốt cả quá trình.' }
+    },
+    talents: [
+      { lv: 10, a: { text: '+14 STR', apply: h => { h.bonusStr += 14; } }, b: { text: '-2.5s CD Leap', apply: h => { h.tMod.wCd = (h.tMod.wCd||0) + 2.5; } } },
+      { lv: 12, a: { text: 'Onslaught +100 Dmg & +0.5s Stun', apply: h => { h.tMod.qDmg = (h.tMod.qDmg||0) + 100; h.tMod.qStun = (h.tMod.qStun||0) + 0.5; } }, b: { text: 'Shockwave +45 AoE & +15% Spell Dmg', apply: h => { h.tMod.eAoe = (h.tMod.eAoe||0) + 45; h.tMod.eSpell = (h.tMod.eSpell||0) + 0.15; } } },
+      { lv: 15, a: { text: 'Pulverize +1 lần đập', apply: h => { h.tMod.rSlams = (h.tMod.rSlams||0) + 1; } }, b: { text: '+480 Max HP', apply: h => { h.bonusHp += 480; } } }
     ]
   }
 };
@@ -820,15 +878,149 @@ function buildJungleCamps(structList) {
   }
 }
 
+// ===== Abyss-Style Pre-Cached Sprites & Ground Decorations =====
+let decos = [], lanePebbles = [];
+const spriteCache = new Map();
+const ABYSS_ROCK_PALETTES = [
+  { crys: ['#b026ff', 'rgba(70, 25, 150, 0.80)', '#d58cff', 'rgba(228, 190, 255, 0.62)', 'rgba(0, 240, 255, 0.85)'],
+    pil:  ['#ff4fd8', 'rgba(38, 16, 52, 0.94)', 'rgba(255, 79, 216, 0.50)', 'rgba(255, 185, 242, 0.48)'] },
+  { crys: ['#7fd8ff', 'rgba(32, 96, 158, 0.80)', '#c8f0ff', 'rgba(232, 248, 255, 0.65)', 'rgba(255, 255, 255, 0.88)'],
+    pil:  ['#9fb6ff', 'rgba(14, 26, 52, 0.94)', 'rgba(159, 182, 255, 0.50)', 'rgba(225, 235, 255, 0.46)'] },
+  { crys: ['#7dff3a', 'rgba(36, 98, 28, 0.80)', '#c2ff8a', 'rgba(225, 255, 188, 0.58)', 'rgba(255, 240, 80, 0.80)'],
+    pil:  ['#c8ff2a', 'rgba(22, 36, 12, 0.94)', 'rgba(200, 255, 42, 0.50)', 'rgba(235, 255, 160, 0.46)'] }
+];
+
+function getCachedSprite(key, size, drawFn) {
+  let sp = spriteCache.get(key);
+  if (sp) return sp;
+  const c = document.createElement('canvas');
+  c.width = size; c.height = size;
+  const g = c.getContext('2d');
+  g.translate(size / 2, size / 2);
+  drawFn(g, size);
+  sp = { c, size };
+  spriteCache.set(key, sp);
+  return sp;
+}
+
+function getAbyssRockSprite(rk) {
+  const radQ = Math.round(rk.r / 4) * 4;
+  const size = Math.ceil(radQ * 3.4);
+  const pal = ABYSS_ROCK_PALETTES[rk.palIdx % ABYSS_ROCK_PALETTES.length];
+  return getCachedSprite(`abrock_${rk.kind}_${radQ}_${rk.v}_${rk.palIdx}`, size, g => {
+    const R = radQ;
+    // Soft ground contact shadow
+    g.fillStyle = 'rgba(0, 0, 0, 0.48)';
+    g.beginPath(); g.ellipse(R * 0.14, R * 0.30, R * 1.06, R * 0.80, 0, 0, TAU); g.fill();
+    if (rk.kind === 'crystal') {
+      // Abyss Style 1: Faceted glowing hexagon crystal rock
+      const shape = [[0, -1.05], [0.8, -0.5], [0.95, 0.35], [0.25, 1], [-0.7, 0.75], [-0.95, -0.2]]
+        .map(([x, y], i) => [x * R * (1 + ((i + rk.v) % 3) * 0.06), y * R]);
+      g.beginPath();
+      shape.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y));
+      g.closePath();
+      g.shadowColor = pal.crys[0]; g.shadowBlur = R * 0.58;
+      g.fillStyle = pal.crys[1]; g.fill();
+      g.strokeStyle = pal.crys[2]; g.lineWidth = 2.4; g.stroke();
+      g.shadowBlur = 0;
+      // Inner crystalline facet seams radiating from offset center
+      g.strokeStyle = pal.crys[3]; g.lineWidth = 1.25;
+      g.beginPath();
+      shape.forEach(([x, y]) => { g.moveTo(-R * 0.1, -R * 0.15); g.lineTo(x, y); });
+      g.stroke();
+      // Subtle top-left luminous facet fill
+      g.fillStyle = 'rgba(255, 255, 255, 0.14)';
+      g.beginPath();
+      g.moveTo(-R * 0.1, -R * 0.15);
+      g.lineTo(shape[5][0], shape[5][1]);
+      g.lineTo(shape[0][0], shape[0][1]);
+      g.lineTo(shape[1][0], shape[1][1]);
+      g.closePath(); g.fill();
+      // Crisp bright bevel highlight
+      g.strokeStyle = pal.crys[4]; g.lineWidth = 1.7;
+      g.beginPath(); g.moveTo(shape[0][0], shape[0][1]); g.lineTo(shape[1][0], shape[1][1]); g.stroke();
+    } else {
+      // Abyss Style 2: Concentric carved glowing stone pillar
+      g.shadowColor = pal.pil[0]; g.shadowBlur = R * 0.50;
+      g.fillStyle = pal.pil[1];
+      g.beginPath(); g.arc(0, 0, R, 0, TAU); g.fill();
+      g.strokeStyle = pal.pil[0]; g.lineWidth = 2.4; g.stroke();
+      g.shadowBlur = 0;
+      g.strokeStyle = pal.pil[2]; g.lineWidth = 1.3;
+      g.beginPath(); g.arc(0, 0, R * 0.68, 0, TAU); g.stroke();
+      g.beginPath(); g.arc(0, 0, R * 0.35, 0, TAU); g.stroke();
+      // Inner carved cracks
+      g.strokeStyle = pal.pil[3]; g.lineWidth = 1.2;
+      g.beginPath();
+      g.moveTo(R * 0.2, -R * 0.95); g.lineTo(R * 0.05, -R * 0.5); g.lineTo(R * 0.3, -R * 0.2);
+      g.moveTo(-R * 0.9, R * 0.3); g.lineTo(-R * 0.5, R * 0.2);
+      g.stroke();
+      // Subtle top cap glow
+      g.fillStyle = 'rgba(255, 255, 255, 0.07)';
+      g.beginPath(); g.arc(-R * 0.14, -R * 0.16, R * 0.45, 0, TAU); g.fill();
+    }
+  });
+}
+
+function getAbyssTreeSprite(tr) {
+  const radQ = Math.round(tr.r / 4) * 4;
+  const variant = Math.floor(tr.shade * 3);
+  const size = Math.ceil(radQ * 4.4);
+  return getCachedSprite(`abtree_${radQ}_${variant}`, size, g => {
+    const s = radQ / 26;
+    g.save();
+    g.translate(0, 12 * s);
+    // Soft shadow under grove
+    g.fillStyle = 'rgba(0, 0, 0, 0.38)';
+    g.beginPath(); g.ellipse(0, 6 * s, 32 * s, 21 * s, 0, 0, TAU); g.fill();
+    g.shadowColor = '#39ff6a'; g.shadowBlur = 14;
+    // Ring of 9 oval perimeter stones (exact Abyss drawGroves style)
+    g.fillStyle = '#1b1f2b'; g.strokeStyle = '#7d8494'; g.lineWidth = Math.max(1.4, 1.9 * s);
+    for (let i = 0; i < 9; i++) {
+      const a = i * TAU / 9 + variant * 0.35;
+      const rr = (6.5 + 3.2 * ((i * 7) % 3)) * s;
+      g.beginPath();
+      g.ellipse(Math.cos(a) * 28 * s, 5 * s + Math.sin(a) * 18 * s, rr, rr * 0.72, a, 0, TAU);
+      g.fill(); g.stroke();
+    }
+    // Trunk
+    g.shadowBlur = 0;
+    g.fillStyle = '#5a3a1e';
+    g.fillRect(-4.5 * s, -15 * s, 9 * s, 25 * s);
+    g.fillStyle = '#805530';
+    g.fillRect(-2 * s, -14 * s, 2.5 * s, 22 * s);
+    // Multi-lobe glowing neon-green canopy (exact Abyss drawGroves clusters!)
+    g.shadowColor = '#39ff6a'; g.shadowBlur = 16;
+    g.fillStyle = 'rgba(57, 255, 106, 0.85)';
+    const clusters = [
+      [0, -26 * s, 17 * s],
+      [-13.5 * s, -18 * s, 12 * s],
+      [13.5 * s, -18 * s, 12 * s],
+      [0, -37 * s, 10.5 * s]
+    ];
+    for (const [ox, oy, rr] of clusters) {
+      g.beginPath(); g.arc(ox, oy, rr, 0, TAU); g.fill();
+    }
+    // Inner leaf highlight for extra depth
+    g.shadowBlur = 0;
+    g.fillStyle = 'rgba(175, 255, 195, 0.48)';
+    g.beginPath(); g.arc(-4 * s, -31 * s, 8 * s, 0, TAU); g.fill();
+    g.beginPath(); g.arc(4 * s, -40 * s, 4.8 * s, 0, TAU); g.fill();
+    g.restore();
+  });
+}
+
 function buildForestAndRocks(structList) {
   trees = [];
   rocks = [];
-  const r = makeSeededRand(20261229);
+  decos = [];
+  lanePebbles = [];
+  const r = makeSeededRand(20261230);
   const MIN_GAP = 72;
 
   function canPlace(x, y, rad) {
     if (x < 160 || x > WORLD - 160 || y < 160 || y > WORLD - 160) return false;
-    if (distToLane(x, y) < 255 + rad) return false;
+    if (distToLane(x, y) < 252 + rad) return false;
     if (dist(x, y, 260, WORLD - 260) < 420 || dist(x, y, WORLD - 260, 260) < 420) return false;
     for (const st of structList) if (dist(x, y, st.x, st.y) < 170 + rad) return false;
     for (const cp of camps) if (dist(x, y, cp.x, cp.y) < 155 + rad) return false;
@@ -838,7 +1030,23 @@ function buildForestAndRocks(structList) {
     return true;
   }
 
-  for (let i = 0; i < 650 && trees.length < 135; i++) {
+  // First guarantee handy Abyss trees along both edges of the diagonal lane (great for Rock's Tree Grab!)
+  for (let i = 0; i < 16; i++) {
+    const t = 0.14 + (i / 15) * 0.72;
+    const base = lanePt(t);
+    for (const side of [-1, 1]) {
+      const off = 290 + r() * 48;
+      const x = base.x + side * off * 0.707;
+      const y = base.y + side * off * 0.707;
+      const rad = 24 + r() * 6;
+      if (canPlace(x, y, rad)) {
+        trees.push({ id: trees.length, x, y, r: rad, alive: true, respawnT: 0, shade: r() });
+      }
+    }
+  }
+
+  // Fill jungle trees across both sides
+  for (let i = 0; i < 700 && trees.length < 138; i++) {
     const x = rand(180, WORLD - 180);
     const y = rand(180, WORLD - 180);
     const rad = 24 + r() * 8;
@@ -846,20 +1054,41 @@ function buildForestAndRocks(structList) {
       trees.push({ id: trees.length, x, y, r: rad, alive: true, respawnT: 0, shade: r() });
     }
   }
-  for (let i = 0; i < 320 && rocks.length < 52; i++) {
+
+  // 2 Abyss rock styles: 'crystal' (faceted hexagon) & 'pillar' (concentric rune stone)
+  for (let i = 0; i < 360 && rocks.length < 56; i++) {
     const x = rand(200, WORLD - 200);
     const y = rand(200, WORLD - 200);
-    const rad = 22 + r() * 14;
+    const kind = r() < 0.56 ? 'crystal' : 'pillar';
+    const rad = kind === 'crystal' ? (24 + r() * 14) : (26 + r() * 14);
     if (canPlace(x, y, rad)) {
-      const pts = [];
-      const sides = 7;
-      for (let k = 0; k < sides; k++) {
-        const a = (k / sides) * TAU;
-        const rr = rad * (0.82 + r() * 0.3);
-        pts.push({ x: Math.cos(a) * rr, y: Math.sin(a) * rr });
-      }
-      rocks.push({ x, y, r: rad, pts });
+      const palIdx = (x + y < WORLD) ? (r() < 0.5 ? 1 : 2) : (r() < 0.65 ? 0 : 1);
+      rocks.push({ x, y, r: rad, kind, v: Math.floor(r() * 3), palIdx });
     }
+  }
+
+  // Subtle Abyss ground decorations (glowing pools, faint ancient runes, neon grass tufts, small shards)
+  for (let i = 0; i < 240; i++) {
+    const x = rand(120, WORLD - 120), y = rand(120, WORLD - 120);
+    if (distToLane(x, y) < 205 || pointInWater(x, y, 22)) continue;
+    const k = r();
+    const kind = k < 0.14 ? 'pool' : k < 0.34 ? 'rune' : k < 0.72 ? 'grass' : 'shard';
+    decos.push({ x, y, kind, v: Math.floor(r() * 3), rad: 22 + r() * 55, ang: r() * TAU, dire: (x + y > WORLD) });
+  }
+
+  // Natural skin-toned sand pebbles & subtle texture along the lane (NO center line!)
+  for (let i = 0; i < 280; i++) {
+    const t = r();
+    const pt = lanePt(t);
+    const off = (r() - 0.5) * 235;
+    lanePebbles.push({
+      x: pt.x + off * 0.707,
+      y: pt.y + off * 0.707,
+      rx: 2 + r() * 5.5,
+      ry: 1.5 + r() * 4,
+      ang: r() * TAU,
+      shade: r()
+    });
   }
 }
 
@@ -868,7 +1097,7 @@ let selectedHeroId = 'rock';
 let running = false, paused = false, layoutEditing = false, gameOver = false;
 let gameTime = 0, waveNum = 0, nextWaveT = 2;
 let radKills = 0, direKills = 0;
-let units = [], structures = [], projectiles = [], effects = [], floatTexts = [];
+let units = [], structures = [], projectiles = [], effects = [], floatTexts = [], galeWaves = [];
 let player = null, enemyHero = null;
 let nextUid = 1;
 
@@ -912,8 +1141,15 @@ function createHero(defId, side, isPlayer) {
     stoneGuardT: 0, stoneArmor: 0, stoneReflect: 0,
     treeT: 0, treeDmg: 0,
     frenzyT: 0, frenzyAs: 0, frenzyMs: 0,
+    blinkMsT: 0, blinkMs: 0,
+    surgeT: 0, surgeAs: 0, surgeMs: 0,
+    echoMsT: 0, echoMs: 0, innateAgiBonus: 0,
+    blindT: 0, blindChance: 0,
     freezeFieldT: 0, freezeFieldTick: 0, freezeFieldLv: 0,
     requiemT: 0, requiemLv: 0,
+    rageBuffT: 0, rageBuffAoe: 0, rageBuffDmg: 0, rageBuffSpell: 0,
+    aoeBonus: 0, colossalArmor: 0,
+    onslaught: null, leapState: null, pulverize: null, liftZ: 0, postStunSlow: null,
     stunT: 0, rootT: 0, slowT: 0, slowAmt: 0, fearT: 0, fearX: 0, fearY: 0,
     razeStacks: 0, razeStackT: 0,
     atkCd: 0, target: null, moveTarget: null,
@@ -929,11 +1165,11 @@ function xpNeededFor(lv) {
 }
 
 function shadowMaxSouls(h) {
-  return 16 + Math.floor(h.lv / 2);
+  return 12 + Math.floor(h.lv / 2);
 }
 
 function shadowSoulDmg(h) {
-  return 10 + 0.75 * (h.lv - 1);
+  return 1.4 + 0.11 * (h.lv - 1);
 }
 
 function recalcHero(h, fill) {
@@ -944,11 +1180,30 @@ function recalcHero(h, fill) {
   let intel = d.int + d.intG * lvM + h.bonusInt;
 
   if (h.heroId === 'rock' && h.skLv.r > 0) {
-    const pct = [0, 0.16, 0.30, 0.46][h.skLv.r];
+    const pct = [0, 0.12, 0.20, 0.30][h.skLv.r];
     str *= (1 + pct);
-    h.r = 22 + h.skLv.r * 4.5;
+    h.r = 22 + h.skLv.r * 4.0;
+  } else if (h.heroId === 'rage') {
+    h.r = Math.min(31, 22 + Math.max(0, (str - 25) * 0.08));
   } else {
     h.r = 22;
+  }
+
+  // Compute movement speed first (used by Light's Velocity Grace Innate: more MS -> more AGI -> more AS, Armor & Damage)
+  let spd = d.baseSpeed + h.bonusSpeed;
+  if (h.frenzyT > 0) spd *= (1 + h.frenzyMs);
+  if (h.blinkMsT > 0) spd *= (1 + h.blinkMs);
+  if (h.surgeT > 0) spd *= (1 + h.surgeMs);
+  if (h.echoMsT > 0) spd *= (1 + h.echoMs);
+  if (h.freezeFieldT > 0) spd *= 0.70;
+  if (h.slowT > 0) spd *= (1 - h.slowAmt);
+  h.speed = spd;
+
+  h.innateAgiBonus = 0;
+  if (h.heroId === 'light') {
+    const per10Ms = 0.28 + 0.03 * (h.lv - 1);
+    h.innateAgiBonus = (spd / 10) * per10Ms;
+    agi += h.innateAgiBonus;
   }
 
   h.str = str; h.agi = agi; h.int = intel;
@@ -974,21 +1229,34 @@ function recalcHero(h, fill) {
   h.manaRegen = 0.7 + intel * 0.1;
   h.spellAmp = 0;
 
-  // Scaling Innate: Ice (Blueheart Floe) -> +(35 + 5*lv)% mana regen & +(1.5*lv)% Spell Amp
+  // Scaling Innate: Ice (Blueheart Floe) -> +(35 + 5*lv)% mana regen & +(1.25*lv)% Spell Amp
   if (h.heroId === 'ice') {
     const aura = h.skLv.e > 0 ? [0, 2.5, 4.5, 6.5, 9][h.skLv.e] * 2 : 0;
     const floeMult = 1 + (0.35 + 0.05 * h.lv);
     h.manaRegen = (h.manaRegen + aura) * floeMult;
-    h.spellAmp = 0.015 * h.lv;
+    h.spellAmp = 0.0125 * h.lv;
+  }
+
+  // Scaling Innate: Rage (Colossal) -> STR grants Armor + AoE bonus for all skills
+  h.aoeBonus = 0;
+  h.colossalArmor = 0;
+  if (h.heroId === 'rage') {
+    h.colossalArmor = (str / 10) * (0.48 + 0.065 * (h.lv - 1));
+    h.aoeBonus = (str / 10) * (3.0 + 0.35 * (h.lv - 1));
+  }
+  if (h.rageBuffT > 0) {
+    h.aoeBonus += h.rageBuffAoe;
+    h.spellAmp += h.rageBuffSpell;
   }
 
   // Exact 1 Primary Stat = +1 Base Damage
   const primaryStat = d.attr === 'STR' ? str : d.attr === 'AGI' ? agi : intel;
   h.baseAttackDmg = Math.round(d.baseDmg + primaryStat * 1.0);
   let dmg = h.baseAttackDmg + h.bonusDmg;
-  if (h.heroId === 'rock' && h.skLv.r > 0) dmg += [0, 30, 60, 95][h.skLv.r];
+  if (h.heroId === 'rock' && h.skLv.r > 0) dmg += [0, 15, 30, 48][h.skLv.r];
   if (h.heroId === 'rock' && h.treeT > 0) dmg += h.treeDmg;
-  // Scaling Innate: Shadow (Necromastery) -> +(10 + 0.75*(lv-1)) per stack, max 16 + floor(lv/2)
+  if (h.rageBuffT > 0) dmg += h.rageBuffDmg;
+  // Balanced Shadow Necromastery
   if (h.heroId === 'shadow') {
     h.souls = Math.min(h.souls, shadowMaxSouls(h));
     dmg += h.souls * shadowSoulDmg(h);
@@ -996,33 +1264,26 @@ function recalcHero(h, fill) {
   h.dmg = Math.round(dmg);
 
   let armor = d.baseArmor + agi * 0.1;
-  // Scaling Innate: Rock (Craggy Skin) -> bonus armor & magic res scaling with level & STR
-  if (h.heroId === 'rock') {
-    armor += (str / 10) * (0.4 + 0.08 * (h.lv - 1));
-  }
+  if (h.heroId === 'rock') armor += (str / 10) * (0.35 + 0.06 * (h.lv - 1));
+  if (h.heroId === 'rage') armor += h.colossalArmor;
   if (h.stoneGuardT > 0) armor += h.stoneArmor;
-  if (h.freezeFieldT > 0) armor += [0, 12, 18, 25][h.freezeFieldLv];
+  if (h.freezeFieldT > 0) armor += [0, 10, 16, 22][h.freezeFieldLv];
   h.armor = armor;
 
   let mres = 0.15;
   if (h.heroId === 'rock') {
-    const perStr = (0.20 + 0.025 * (h.lv - 1)) / 100;
-    const cap = Math.min(0.68, 0.38 + h.lv * 0.015);
+    const perStr = (0.18 + 0.018 * (h.lv - 1)) / 100;
+    const cap = Math.min(0.60, 0.34 + h.lv * 0.013);
     mres = Math.min(cap, 0.15 + str * perStr);
   }
-  if (h.freezeFieldT > 0) mres = Math.min(0.75, mres + 0.25);
+  if (h.freezeFieldT > 0) mres = Math.min(0.70, mres + 0.22);
   h.magicRes = mres;
 
   let as = 100 + agi * 1 + h.bonusAs;
   if (h.frenzyT > 0) as += h.frenzyAs;
+  if (h.surgeT > 0) as += h.surgeAs;
   h.attackSpeed = as;
-  h.atkInterval = Math.max(0.24, d.bat / (as / 100));
-
-  let spd = d.baseSpeed + h.bonusSpeed;
-  if (h.frenzyT > 0) spd *= (1 + h.frenzyMs);
-  if (h.freezeFieldT > 0) spd *= 0.70;
-  if (h.slowT > 0) spd *= (1 - h.slowAmt);
-  h.speed = spd;
+  h.atkInterval = Math.max(0.22, d.bat / (as / 100));
 
   // Enforce strict invariant: no hero attack range exceeds TOWER_RANGE
   h.range = Math.min(d.range, TOWER_RANGE - 40);
@@ -1154,8 +1415,8 @@ function getEffectiveArmor(u) {
     }
   }
   for (const o of units) {
-    if (!o.dead && o.isHero && o.heroId === 'shadow' && o.skLv.e > 0 && o.side !== u.side && dist2(u.x, u.y, o.x, o.y) < 540 * 540) {
-      arm -= ([0, 3, 5, 7, 9][o.skLv.e] + (o.tMod.eArm || 0));
+    if (!o.dead && o.isHero && o.heroId === 'shadow' && o.skLv.e > 0 && o.side !== u.side && dist2(u.x, u.y, o.x, o.y) < 520 * 520) {
+      arm -= ([0, 2, 3.5, 5, 6.5][o.skLv.e] + (o.tMod.eArm || 0));
     }
   }
   return arm;
@@ -1164,8 +1425,8 @@ function getEffectiveArmor(u) {
 function getMagicAmp(u) {
   let amp = 1;
   for (const o of units) {
-    if (!o.dead && o.isHero && o.heroId === 'shadow' && o.skLv.e > 0 && o.side !== u.side && dist2(u.x, u.y, o.x, o.y) < 540 * 540) {
-      amp += [0, 0.10, 0.16, 0.22, 0.28][o.skLv.e];
+    if (!o.dead && o.isHero && o.heroId === 'shadow' && o.skLv.e > 0 && o.side !== u.side && dist2(u.x, u.y, o.x, o.y) < 520 * 520) {
+      amp += [0, 0.08, 0.13, 0.18, 0.23][o.skLv.e];
     }
   }
   return amp;
@@ -1186,7 +1447,7 @@ function applyVenomInnate(target, venomHero) {
   const pct = 0.30 + 0.01 * (venomHero.lv - 1);
   const dpsPerStack = Math.max(4, venomHero.dmg * pct);
   const prev = (target.venomInnate && target.venomInnate.t > 0) ? target.venomInnate.stacks : 0;
-  const stacks = Math.min(5, prev + 1);
+  const stacks = Math.min(4, prev + 1);
   target.venomInnate = {
     stacks,
     t: 5.0,
@@ -1203,8 +1464,8 @@ function spawnPlagueWard(owner, wx, wy, forcedLv) {
   if (!owner) return null;
   const lv = Math.max(1, forcedLv || owner.skLv.e || 1);
   const mult = owner.tMod.ward2x ? 2 : 1;
-  const hp = [0, 220, 340, 480, 640][lv] * mult;
-  const dmg = [0, 28, 46, 66, 90][lv] * mult;
+  const hp = [0, 200, 310, 430, 560][lv] * mult;
+  const dmg = [0, 24, 38, 54, 72][lv] * mult;
   const myWards = units.filter(u => !u.dead && u.isWard && u.owner === owner);
   if (myWards.length >= 10) {
     myWards[0].dead = true;
@@ -1347,9 +1608,10 @@ function handleDeath(u, killer) {
       effects.push({ kind: 'part', x: u.x, y: u.y, vx: Math.cos(a)*sp, vy: Math.sin(a)*sp, r: rand(4, 8), col: u.def.color, t: 0.85, max: 0.85 });
     }
     effects.push({ kind: 'ring', x: u.x, y: u.y, r: 95, col: u.def.color, t: 0.45, max: 0.45 });
-    if (u.heroId === 'shadow') u.souls = Math.max(0, u.souls - 5);
+    if (u.heroId === 'shadow') u.souls = Math.max(0, u.souls - 4);
+    if (u.pulverize && u.pulverize.tgt) u.pulverize.tgt.liftZ = 0;
     u.respawnT = HERO_RESPAWN_BASE + u.lv * 0.7;
-    u.target = null; u.moveTarget = null; u.freezeFieldT = 0; u.requiemT = 0;
+    u.target = null; u.moveTarget = null; u.freezeFieldT = 0; u.requiemT = 0; u.onslaught = null; u.leapState = null; u.pulverize = null; u.liftZ = 0;
     if (u.side === 'rad') direKills++; else radKills++;
     if (killer && killer.isHero && killer.side !== u.side) grantExp(killer, 140 + u.lv * 35);
     if (u === player) showToast(`Bạn đã bị hạ gục! Hồi sinh sau ${Math.ceil(u.respawnT)}s`);
@@ -1384,7 +1646,7 @@ function handleDeath(u, killer) {
 // ===== Skill Casting & Compact Hold-Aim System =====
 function canCastSkillNow(h, key, silent) {
   if (!h || h.dead) return false;
-  if (h.freezeFieldT > 0 || h.requiemT > 0) { if (!silent) showToast('Đang vận chiêu cuối!'); return false; }
+  if (h.freezeFieldT > 0 || h.requiemT > 0 || h.onslaught || h.leapState || h.pulverize) { if (!silent) showToast('Đang thi triển chiêu!'); return false; }
   if (key === 'd') {
     if (!silent) showToast(h.def.innateActive ? 'Innate Active đã kích hoạt!' : `${h.def.innateName}: Nội tại bị động`);
     return false;
@@ -1423,7 +1685,7 @@ function updateTargetHint() {
     el.classList.remove('hidden');
   } else if (targetingSkill && player) {
     const sk = player.def.skills[targetingSkill];
-    const modeTxt = sk.type === 'tree' ? 'Chọn 1 CÂY' : sk.type === 'unit' ? 'Chọn 1 MỤC TIÊU ĐỊCH' : 'Chọn VỊ TRÍ ĐẤT';
+    const modeTxt = sk.type === 'tree' ? 'Chọn TRỰC TIẾP 1 CÂY trong tầm' : sk.type === 'line' ? 'Chọn HƯỚNG bắn hàng dọc' : sk.type === 'unit' ? 'Chọn 1 MỤC TIÊU ĐỊCH' : 'Chọn VỊ TRÍ ĐẤT';
     el.textContent = `[${targetingSkill.toUpperCase()}] ${sk.name}: ${modeTxt} (Click trái · Chuột phải / Esc để hủy)`;
     el.classList.remove('hidden');
   } else {
@@ -1446,10 +1708,11 @@ function resolveAimSnap(h, sk, wx, wy) {
       if (d < bd) { bd = d; aimTarget = u; }
     }
   } else if (sk.type === 'tree') {
-    let bd = 125;
+    // Tight snap: player must genuinely aim at a living tree within Tree Grab range
+    let bd = 78;
     for (const tr of trees) {
       if (!tr.alive) continue;
-      if (dist(h.x, h.y, tr.x, tr.y) > sk.range + 45) continue;
+      if (dist(h.x, h.y, tr.x, tr.y) > sk.range + tr.r + 18) continue;
       const d = dist(wx, wy, tr.x, tr.y);
       if (d < bd) { bd = d; aimTree = tr; }
     }
@@ -1477,13 +1740,9 @@ function beginSkillHold(key, e, btnEl) {
   let aimWx = player.x + Math.cos(player.facing) * (sk.range * 0.55);
   let aimWy = player.y + Math.sin(player.facing) * (sk.range * 0.55);
   if (sk.type === 'tree') {
-    let bestT = null, bd = sk.range + 45;
-    for (const tr of trees) {
-      if (!tr.alive) continue;
-      const d = dist(player.x, player.y, tr.x, tr.y);
-      if (d < bd) { bd = d; bestT = tr; }
-    }
-    if (bestT) { aimWx = bestT.x; aimWy = bestT.y; }
+    // Do NOT auto-lock a distant tree — start aim directly ahead; user drags onto a real tree!
+    aimWx = player.x + Math.cos(player.facing) * 120;
+    aimWy = player.y + Math.sin(player.facing) * 120;
   } else {
     const ne = findNearestEnemy(player, sk.range);
     if (ne && !ne.isStructure) { aimWx = ne.x; aimWy = ne.y; }
@@ -1583,24 +1842,46 @@ function executeSkill(h, key, wx, wy, targetUnit, targetTree) {
   if (h.mana < manaCost) return false;
 
   if (sk.type === 'tree') {
-    let bestTree = (targetTree && targetTree.alive) ? targetTree : null;
+    let bestTree = (targetTree && targetTree.alive && dist(h.x, h.y, targetTree.x, targetTree.y) <= sk.range + targetTree.r + 18) ? targetTree : null;
     if (!bestTree) {
-      let bd = 120;
+      let bd = 78;
       for (const tr of trees) {
         if (!tr.alive) continue;
         const d = dist(wx, wy, tr.x, tr.y);
-        if (d < bd && dist(h.x, h.y, tr.x, tr.y) <= sk.range + 45) { bd = d; bestTree = tr; }
+        if (d < bd && dist(h.x, h.y, tr.x, tr.y) <= sk.range + tr.r + 18) { bd = d; bestTree = tr; }
       }
     }
-    if (!bestTree) { if (h === player) showToast('Hãy chọn 1 cái cây trong tầm!'); return false; }
+    if (!bestTree) { if (h === player) showToast('Hãy nhắm trực tiếp vào 1 cái cây trong tầm!'); return false; }
     bestTree.alive = false;
     bestTree.respawnT = 18;
     h.treeT = 10;
-    h.treeDmg = [0, 22, 36, 52, 70][lv] + (h.tMod.eDmg || 0);
+    h.treeDmg = [0, 18, 30, 44, 60][lv] + (h.tMod.eDmg || 0);
     h.facing = Math.atan2(bestTree.y - h.y, bestTree.x - h.x);
-    effects.push({ kind: 'ring', x: bestTree.x, y: bestTree.y, r: 50, col: '#22c55e', t: 0.4, max: 0.4 });
+    effects.push({ kind: 'ring', x: bestTree.x, y: bestTree.y, r: 52, col: '#39ff6a', t: 0.42, max: 0.42 });
     recalcHero(h, false);
     SFX.rock();
+  } else if (sk.type === 'line' && h.heroId === 'venom' && key === 'q') {
+    // True straight-line directional Venomous Gale wave (1 hàng dọc, NO round explosion at end!)
+    let ang = Math.atan2(wy - h.y, wx - h.x);
+    if (dist(h.x, h.y, wx, wy) < 8) ang = h.facing;
+    h.facing = ang;
+    const initDmg = [0, 50, 80, 115, 150][lv] + h.int * 0.45;
+    const dps = [0, 26, 42, 58, 76][lv] + h.int * 0.3;
+    const slow = [0, 0.35, 0.40, 0.45, 0.50][lv];
+    const dmgRed = [0, 0.16, 0.22, 0.28, 0.34][lv];
+    galeWaves.push({
+      owner: h, side: h.side,
+      sx: h.x, sy: h.y, x: h.x, y: h.y,
+      dx: Math.cos(ang), dy: Math.sin(ang), ang,
+      traveled: 0, maxLen: sk.length || 620,
+      halfW: (sk.width || 108) * 0.5,
+      speed: 920,
+      initDmg, dps, slow, dmgRed,
+      hitIds: new Set(),
+      wardLv: Math.max(1, h.skLv.e),
+      spawnWards: !!h.tMod.qWards
+    });
+    SFX.venom();
   } else if (sk.type === 'unit') {
     let tu = (targetUnit && !targetUnit.dead && targetUnit.side !== h.side) ? targetUnit : null;
     if (!tu) {
@@ -1615,15 +1896,15 @@ function executeSkill(h, key, wx, wy, targetUnit, targetTree) {
     if (dist(h.x, h.y, tu.x, tu.y) > sk.range + 45) { if (h === player) showToast('Mục tiêu ngoài tầm thi triển!'); return false; }
     h.facing = Math.atan2(tu.y - h.y, tu.x - h.x);
     if (h.heroId === 'ice' && key === 'w') {
-      const dur = [0, 1.6, 2.0, 2.4, 2.8][lv] + (h.tMod.wDur || 0);
-      const dps = [0, 70, 95, 120, 150][lv] + h.int * 0.5;
+      const dur = [0, 1.5, 1.9, 2.3, 2.7][lv] + (h.tMod.wDur || 0);
+      const dps = [0, 60, 85, 110, 135][lv] + h.int * 0.45;
       tu.rootT = Math.max(tu.rootT, dur);
       tu.frostbite = { t: dur, tick: 0.25, dps, src: h };
       effects.push({ kind: 'frostbite', target: tu, t: dur, max: dur });
       SFX.ice();
     } else if (h.heroId === 'venom' && key === 'w') {
-      const burst = [0, 50, 80, 115, 150][lv];
-      const dps = [0, 45, 75, 105, 140][lv] + h.int * 0.55;
+      const burst = [0, 45, 70, 100, 130][lv];
+      const dps = [0, 40, 65, 90, 120][lv] + h.int * 0.48;
       applyDamage(tu, burst, 'magic', h);
       if (!tu.dead) {
         tu.snakebite = { t: 6.0, tick: 0.25, dps, src: h };
@@ -1633,15 +1914,41 @@ function executeSkill(h, key, wx, wy, targetUnit, targetTree) {
       effects.push({ kind: 'ring', x: tu.x, y: tu.y, r: 42, col: '#a3e635', t: 0.35, max: 0.35 });
       SFX.venom();
     } else if (h.heroId === 'venom' && key === 'r') {
-      const burst = [0, 90, 150, 220][lv] + h.int * 0.6;
-      const dps = [0, 75, 120, 175][lv] + h.int * 0.7;
+      const burst = [0, 80, 135, 195][lv] + h.int * 0.55;
+      const dps = [0, 65, 105, 150][lv] + h.int * 0.6;
       applyDamage(tu, burst, 'magic', h);
       if (!tu.dead) {
         applyVenomInnate(tu, h);
-        tu.noxiousPlague = { t: 5.5, tick: 0.25, spreadTick: 0.6, dps, rad: 340, src: h };
+        tu.noxiousPlague = { t: 5.5, tick: 0.25, spreadTick: 0.6, dps, rad: 330, src: h };
         spreadNoxiousFrom(tu, tu.noxiousPlague);
       }
       SFX.venom();
+    } else if (h.heroId === 'light' && key === 'q') {
+      const dmg = [0, 80, 130, 185, 245][lv] + h.agi * 0.78 + (h.tMod.qDmg || 0);
+      const dur = [0, 3.0, 3.5, 4.0, 4.5][lv] + (h.tMod.qBlind || 0);
+      const blindChance = [0, 0.50, 0.60, 0.70, 0.80][lv];
+      const slow = [0, 0.28, 0.34, 0.40, 0.45][lv];
+      effects.push({ kind: 'lightning', sx: h.x, sy: h.y, x: tu.x, y: tu.y, t: 0.34, max: 0.34 });
+      applyDamage(tu, dmg, 'magic', h);
+      if (!tu.dead) {
+        tu.blindT = Math.max(tu.blindT || 0, dur);
+        tu.blindChance = Math.max(tu.blindChance || 0, blindChance);
+        tu.slowT = Math.max(tu.slowT || 0, dur);
+        tu.slowAmt = Math.max(tu.slowAmt || 0, slow);
+        if (tu.isHero) recalcHero(tu, false);
+      }
+      SFX.light();
+    } else if (h.heroId === 'rage' && key === 'q') {
+      h.moveTarget = null; h.target = null;
+      h.onslaught = { phase: 'charge', t: 1.5, maxT: 1.5, tgt: tu, tx: tu.x, ty: tu.y, lv };
+      SFX.rage();
+    } else if (h.heroId === 'rage' && key === 'r') {
+      const slams = [0, 3, 4, 5][lv] + (h.tMod.rSlams || 0);
+      h.moveTarget = null; h.target = null;
+      h.pulverize = { tgt: tu, slamsLeft: slams, totalSlams: slams, period: 0.62, timer: 0.34, lv };
+      tu.stunT = Math.max(tu.stunT || 0, 0.8);
+      tu.liftZ = 28;
+      SFX.rage();
     }
   } else if (sk.type === 'ground') {
     const d = dist(h.x, h.y, wx, wy);
@@ -1653,7 +1960,7 @@ function executeSkill(h, key, wx, wy, targetUnit, targetTree) {
     h.facing = Math.atan2(wy - h.y, wx - h.x);
 
     if (h.heroId === 'rock' && key === 'q') {
-      const dmg = [0, 85, 145, 205, 270][lv] + h.str * 1.1 + (h.tMod.qDmg || 0);
+      const dmg = [0, 80, 130, 180, 235][lv] + h.str * 0.9 + (h.tMod.qDmg || 0);
       const stun = [0, 1.2, 1.4, 1.6, 1.8][lv];
       effects.push({ kind: 'avalanche', x: wx, y: wy, r: sk.radius, t: 0.7, max: 0.7 });
       for (const u of units) {
@@ -1665,7 +1972,7 @@ function executeSkill(h, key, wx, wy, targetUnit, targetTree) {
       }
       SFX.rock();
     } else if (h.heroId === 'ice' && key === 'q') {
-      const dmg = [0, 110, 175, 245, 320][lv] + h.int * 1.2 + (h.tMod.qDmg || 0);
+      const dmg = [0, 100, 155, 215, 280][lv] + h.int * 1.05 + (h.tMod.qDmg || 0);
       effects.push({ kind: 'nova', x: wx, y: wy, r: sk.radius, t: 0.65, max: 0.65 });
       for (const u of units) {
         if (u.dead || u.side === h.side) continue;
@@ -1677,55 +1984,43 @@ function executeSkill(h, key, wx, wy, targetUnit, targetTree) {
       }
       SFX.ice();
     } else if (h.heroId === 'shadow' && key === 'q') {
-      const baseDmg = [0, 95, 160, 225, 295][lv] + h.agi * 0.85 + (h.tMod.qDmg || 0);
+      const baseDmg = [0, 85, 140, 200, 260][lv] + h.agi * 0.72 + (h.tMod.qDmg || 0);
       effects.push({ kind: 'raze', x: wx, y: wy, r: sk.radius, t: 0.5, max: 0.5 });
       for (const u of units) {
         if (u.dead || u.side === h.side) continue;
         if (dist(u.x, u.y, wx, wy) <= sk.radius + u.r) {
-          const bonus = (u.razeStackT > 0 ? u.razeStacks : 0) * 55;
+          const bonus = (u.razeStackT > 0 ? u.razeStacks : 0) * 42;
           applyDamage(u, baseDmg + bonus, 'magic', h);
           u.razeStacks = (u.razeStackT > 0 ? u.razeStacks : 0) + 1;
           u.razeStackT = 6;
         }
       }
       SFX.shadow();
-    } else if (h.heroId === 'venom' && key === 'q') {
-      const initDmg = [0, 55, 90, 125, 165][lv] + h.int * 0.5;
-      const dps = [0, 30, 50, 70, 95][lv] + h.int * 0.35;
-      const slow = [0, 0.35, 0.40, 0.45, 0.50][lv];
-      const dmgRed = [0, 0.18, 0.24, 0.30, 0.36][lv];
-      effects.push({ kind: 'gale', sx: h.x, sy: h.y, x: wx, y: wy, r: sk.radius, t: 0.55, max: 0.55 });
-      const vx = wx - h.x, vy = wy - h.y, l2 = vx * vx + vy * vy || 1;
-      for (const u of units.slice()) {
-        if (u.dead || u.side === h.side) continue;
-        const proj = clamp(((u.x - h.x) * vx + (u.y - h.y) * vy) / l2, 0, 1);
-        const px = h.x + vx * proj, py = h.y + vy * proj;
-        const hitLine = dist(u.x, u.y, px, py) <= 70 + u.r;
-        const hitEnd = dist(u.x, u.y, wx, wy) <= sk.radius + u.r;
-        if (hitLine || hitEnd) {
-          applyDamage(u, initDmg, 'magic', h);
-          if (!u.dead) {
-            u.galeDebuff = { t: 6.0, tick: 0.25, dps, dmgRed, slow, src: h };
-            u.slowT = Math.max(u.slowT || 0, 6.0);
-            u.slowAmt = Math.max(u.slowAmt || 0, slow);
-            applyVenomInnate(u, h);
-          }
-          if (u.isHero && h.tMod.qWards) {
-            spawnPlagueWard(h, u.x + 56, u.y - 24, Math.max(1, h.skLv.e));
-            spawnPlagueWard(h, u.x - 56, u.y + 24, Math.max(1, h.skLv.e));
-          }
-        }
-      }
-      SFX.venom();
     } else if (h.heroId === 'venom' && key === 'e') {
       spawnPlagueWard(h, wx, wy, lv);
       SFX.venom();
+    } else if (h.heroId === 'light' && key === 'w') {
+      const ox = h.x, oy = h.y;
+      h.x = clamp(wx, h.r + 30, WORLD - h.r - 30);
+      h.y = clamp(wy, h.r + 30, WORLD - h.r - 30);
+      resolveSolidObstacles(h);
+      h.moveTarget = null;
+      h.blinkMsT = 3.5;
+      h.blinkMs = [0, 0.20, 0.26, 0.32, 0.38][lv];
+      recalcHero(h, false);
+      effects.push({ kind: 'blinkTrail', sx: ox, sy: oy, x: h.x, y: h.y, t: 0.38, max: 0.38 });
+      effects.push({ kind: 'ring', x: h.x, y: h.y, r: 54, col: '#fde047', t: 0.35, max: 0.35 });
+      SFX.blink();
+    } else if (h.heroId === 'rage' && key === 'w') {
+      h.moveTarget = null; h.target = null;
+      h.leapState = { sx: h.x, sy: h.y, tx: clamp(wx, h.r + 30, WORLD - h.r - 30), ty: clamp(wy, h.r + 30, WORLD - h.r - 30), t: 0, dur: 0.42, lv };
+      SFX.rage();
     }
   } else if (sk.type === 'self') {
     if (h.heroId === 'rock' && key === 'w') {
       h.stoneGuardT = 4.5;
-      h.stoneArmor = [0, 8, 13, 18, 24][lv] + (h.tMod.wArmor || 0);
-      h.stoneReflect = [0, 0.28, 0.38, 0.48, 0.60][lv];
+      h.stoneArmor = [0, 8, 12, 16, 21][lv] + (h.tMod.wArmor || 0);
+      h.stoneReflect = [0, 0.24, 0.32, 0.40, 0.48][lv];
       effects.push({ kind: 'ring', x: h.x, y: h.y, r: 64, col: '#f59e0b', t: 0.4, max: 0.4 });
       recalcHero(h, false);
       SFX.rock();
@@ -1739,8 +2034,8 @@ function executeSkill(h, key, wx, wy, targetUnit, targetTree) {
       SFX.ice();
     } else if (h.heroId === 'shadow' && key === 'w') {
       h.frenzyT = 5.0;
-      h.frenzyAs = [0, 45, 70, 95, 125][lv];
-      h.frenzyMs = [0, 0.18, 0.24, 0.30, 0.36][lv];
+      h.frenzyAs = [0, 32, 50, 68, 88][lv];
+      h.frenzyMs = [0, 0.14, 0.18, 0.22, 0.26][lv];
       recalcHero(h, false);
       effects.push({ kind: 'ring', x: h.x, y: h.y, r: 58, col: '#c084fc', t: 0.35, max: 0.35 });
       SFX.shadow();
@@ -1750,12 +2045,34 @@ function executeSkill(h, key, wx, wy, targetUnit, targetTree) {
       h.moveTarget = null;
       h.target = null;
       SFX.shadow();
+    } else if (h.heroId === 'light' && key === 'e') {
+      h.surgeT = 5.0;
+      h.surgeAs = [0, 38, 62, 86, 110][lv];
+      h.surgeMs = [0, 0.15, 0.21, 0.27, 0.33][lv];
+      recalcHero(h, false);
+      effects.push({ kind: 'ring', x: h.x, y: h.y, r: 62, col: '#fde047', t: 0.38, max: 0.38 });
+      SFX.light();
+    } else if (h.heroId === 'rage' && key === 'e') {
+      const rad = sk.radius + (h.aoeBonus || 0);
+      const dmg = [0, 75, 125, 180, 240][lv] + h.str * 0.85;
+      effects.push({ kind: 'shockwave', x: h.x, y: h.y, r: rad, t: 0.5, max: 0.5 });
+      for (const u of units) {
+        if (u.dead || u.side === h.side) continue;
+        if (dist(u.x, u.y, h.x, h.y) <= rad + u.r) applyDamage(u, dmg, 'magic', h);
+      }
+      h.rageBuffT = 6.0;
+      h.rageBuffAoe = [0, 35, 55, 75, 95][lv] + (h.tMod.eAoe || 0);
+      h.rageBuffDmg = [0, 18, 32, 48, 66][lv];
+      h.rageBuffSpell = [0, 0.12, 0.18, 0.24, 0.30][lv] + (h.tMod.eSpell || 0);
+      recalcHero(h, false);
+      SFX.slam();
     }
   }
 
   h.mana -= manaCost;
   let cdBase = sk.cd ? sk.cd[lv - 1] : 10;
   if (key === 'q' && h.tMod.qCd) cdBase = Math.max(2, cdBase - h.tMod.qCd);
+  if (key === 'w' && h.tMod.wCd) cdBase = Math.max(2, cdBase - h.tMod.wCd);
   if (key === 'e' && h.tMod.eCd) cdBase = Math.max(1.5, cdBase - h.tMod.eCd);
   if (key === 'r' && h.tMod.rCd) cdBase = Math.max(8, cdBase - h.tMod.rCd);
   h.cd[key] = cdBase * (1 - (h.cdr || 0));
@@ -1812,6 +2129,12 @@ function performAttack(attacker, tgt) {
   attacker.facing = Math.atan2(tgt.y - attacker.y, tgt.x - attacker.x);
   attacker.atkCd = attacker.atkInterval;
 
+  // Blind miss check (from Light Q Flash Bolt)
+  if (attacker.blindT > 0 && Math.random() < (attacker.blindChance || 0.6)) {
+    addFloat(tgt.x, tgt.y - (tgt.r || 16) - 10, 'TRƯỢT!', '#fde047');
+    return;
+  }
+
   if (attacker.range > 175) {
     const col = attacker.isWard ? '#a3e635' : attacker.isHero ? attacker.def.color : (attacker.side === 'rad' ? '#86efac' : '#fca5a5');
     projectiles.push({
@@ -1825,7 +2148,23 @@ function performAttack(attacker, tgt) {
       effects.push({ kind: 'ring', x: tgt.x, y: tgt.y, r: 175, col: '#84cc16', t: 0.22, max: 0.22 });
       for (const o of units) {
         if (o === tgt || o.dead || o.side === attacker.side) continue;
-        if (dist(o.x, o.y, tgt.x, tgt.y) <= 175 + o.r) applyDamage(o, attacker.dmg * 0.65, 'phys', attacker);
+        if (dist(o.x, o.y, tgt.x, tgt.y) <= 175 + o.r) applyDamage(o, attacker.dmg * 0.55, 'phys', attacker);
+      }
+    }
+    // Light R (Twin Flash): 15/25/35% (+talent) chance to strike a 2nd time immediately (double damage) + 1.5s MS boost
+    if (attacker.isHero && attacker.heroId === 'light' && attacker.skLv.r > 0 && !tgt.dead) {
+      const lv = attacker.skLv.r;
+      const chance = [0, 0.15, 0.25, 0.35][lv] + (attacker.tMod.rChance || 0);
+      if (Math.random() < chance) {
+        applyDamage(tgt, attacker.dmg, 'phys', attacker);
+        attacker.echoMsT = 1.5;
+        attacker.echoMs = [0, 0.20, 0.28, 0.36][lv];
+        recalcHero(attacker, false);
+        effects.push({ kind: 'doubleSlash', x: tgt.x, y: tgt.y, r: (tgt.r || 18) + 18, t: 0.26, max: 0.26 });
+        if (attacker === player) {
+          addFloat(attacker.x, attacker.y - attacker.r - 28, '×2 FLASH!', '#fde047');
+          SFX.light();
+        }
       }
     }
     if (attacker === player) SFX.hit();
@@ -1924,9 +2263,21 @@ function updateSim(dt) {
     }
 
     u.flash = Math.max(0, (u.flash || 0) - dt);
+    const wasStunned = u.stunT > 0;
     u.stunT = Math.max(0, u.stunT - dt);
+    if (wasStunned && u.stunT <= 0 && u.postStunSlow) {
+      u.slowT = Math.max(u.slowT || 0, u.postStunSlow.dur);
+      u.slowAmt = Math.max(u.slowAmt || 0, u.postStunSlow.amt);
+      u.postStunSlow = null;
+      if (u.isHero) recalcHero(u, false);
+      addFloat(u.x, u.y - u.r - 16, 'LÀM CHẬM!', '#fb923c');
+    }
     u.rootT = Math.max(0, u.rootT - dt);
+    const wasSlowed = u.slowT > 0;
     u.slowT = Math.max(0, u.slowT - dt);
+    if (wasSlowed && u.slowT <= 0) { u.slowAmt = 0; if (u.isHero) recalcHero(u, false); }
+    u.blindT = Math.max(0, (u.blindT || 0) - dt);
+    if (u.blindT <= 0) u.blindChance = 0;
     u.fearT = Math.max(0, u.fearT - dt);
     u.razeStackT = Math.max(0, u.razeStackT - dt);
     u.atkCd = Math.max(0, u.atkCd - dt);
@@ -2006,8 +2357,12 @@ function updateSim(dt) {
       if (u.stoneGuardT > 0) { u.stoneGuardT -= dt; if (u.stoneGuardT <= 0) { u.stoneGuardT = 0; needRecalc = true; } }
       if (u.treeT > 0) { u.treeT -= dt; if (u.treeT <= 0) { u.treeT = 0; needRecalc = true; } }
       if (u.frenzyT > 0) { u.frenzyT -= dt; if (u.frenzyT <= 0) { u.frenzyT = 0; needRecalc = true; } }
+      if (u.blinkMsT > 0) { u.blinkMsT -= dt; if (u.blinkMsT <= 0) { u.blinkMsT = 0; needRecalc = true; } }
+      if (u.surgeT > 0) { u.surgeT -= dt; if (u.surgeT <= 0) { u.surgeT = 0; needRecalc = true; } }
+      if (u.echoMsT > 0) { u.echoMsT -= dt; if (u.echoMsT <= 0) { u.echoMsT = 0; needRecalc = true; } }
+      if (u.rageBuffT > 0) { u.rageBuffT -= dt; if (u.rageBuffT <= 0) { u.rageBuffT = 0; needRecalc = true; } }
 
-      // Stun cancels channeling ultimates (Ice R Freezing Field & Shadow R Requiem of Souls)
+      // Stun cancels channeling ultimates & Rage Onslaught charge / Pulverize
       if (u.stunT > 0 && u.requiemT > 0) {
         u.requiemT = 0;
         addFloat(u.x, u.y - u.r - 22, 'BỊ NGẮT CHIÊU!', '#f87171');
@@ -2017,17 +2372,128 @@ function updateSim(dt) {
         needRecalc = true;
         addFloat(u.x, u.y - u.r - 22, 'BỊ NGẮT CHIÊU!', '#f87171');
       }
+      if (u.stunT > 0 && u.onslaught && u.onslaught.phase === 'charge') {
+        u.onslaught = null;
+        addFloat(u.x, u.y - u.r - 22, 'BỊ NGẮT GỒNG!', '#f87171');
+      }
+      if (u.stunT > 0 && u.pulverize) {
+        if (u.pulverize.tgt) u.pulverize.tgt.liftZ = 0;
+        u.pulverize = null;
+        addFloat(u.x, u.y - u.r - 22, 'BỊ NGẮT CHIÊU!', '#f87171');
+      }
+
+      if (u.onslaught) {
+        const on = u.onslaught;
+        if (on.tgt && !on.tgt.dead) { on.tx = on.tgt.x; on.ty = on.tgt.y; }
+        u.facing = Math.atan2(on.ty - u.y, on.tx - u.x);
+        if (on.phase === 'charge') {
+          on.t -= dt;
+          if (on.t <= 0) { on.phase = 'dash'; on.dashT = 1.1; SFX.slam(); }
+        } else if (on.phase === 'dash') {
+          on.dashT -= dt;
+          const dx = on.tx - u.x, dy = on.ty - u.y;
+          const d = Math.hypot(dx, dy);
+          const hitDist = u.r + (on.tgt ? on.tgt.r : 16) + 18;
+          if (d <= hitDist || on.dashT <= 0) {
+            const lv = on.lv;
+            const rad = u.def.skills.q.radius + (u.aoeBonus || 0);
+            const dmg = [0, 95, 155, 215, 280][lv] + u.str * 1.1 + (u.tMod.qDmg || 0);
+            const stun = [0, 1.3, 1.6, 1.9, 2.2][lv] + (u.tMod.qStun || 0);
+            effects.push({ kind: 'shockwave', x: u.x, y: u.y, r: rad, t: 0.45, max: 0.45 });
+            for (const o of units) {
+              if (o.dead || o.side === u.side) continue;
+              if (dist(o.x, o.y, u.x, u.y) <= rad + o.r || o === on.tgt) {
+                applyDamage(o, dmg, 'magic', u);
+                if (!o.dead) o.stunT = Math.max(o.stunT || 0, stun);
+              }
+            }
+            u.onslaught = null;
+            resolveSolidObstacles(u);
+            SFX.slam();
+          } else {
+            const step = Math.min(d, 1050 * dt);
+            u.x = clamp(u.x + (dx / d) * step, u.r + 30, WORLD - u.r - 30);
+            u.y = clamp(u.y + (dy / d) * step, u.r + 30, WORLD - u.r - 30);
+          }
+        }
+      }
+
+      if (u.leapState) {
+        const lp = u.leapState;
+        lp.t += dt;
+        const p = clamp(lp.t / lp.dur, 0, 1);
+        u.x = lp.sx + (lp.tx - lp.sx) * p;
+        u.y = lp.sy + (lp.ty - lp.sy) * p;
+        u.liftZ = Math.sin(p * Math.PI) * 58;
+        if (p >= 1) {
+          u.liftZ = 0;
+          resolveSolidObstacles(u);
+          const lv = lp.lv;
+          const rad = u.def.skills.w.radius + (u.aoeBonus || 0);
+          const dmg = [0, 80, 135, 190, 250][lv] + u.str * 0.95;
+          const stun = [0, 1.1, 1.3, 1.5, 1.7][lv];
+          const slowAmt = [0, 0.35, 0.40, 0.45, 0.50][lv];
+          effects.push({ kind: 'shockwave', x: u.x, y: u.y, r: rad, t: 0.5, max: 0.5 });
+          for (const o of units) {
+            if (o.dead || o.side === u.side) continue;
+            if (dist(o.x, o.y, u.x, u.y) <= rad + o.r) {
+              applyDamage(o, dmg, 'magic', u);
+              if (!o.dead) {
+                o.stunT = Math.max(o.stunT || 0, stun);
+                o.postStunSlow = { dur: 2.5, amt: slowAmt };
+              }
+            }
+          }
+          u.leapState = null;
+          SFX.slam();
+        }
+      }
+
+      if (u.pulverize) {
+        const pv = u.pulverize;
+        const tgt = pv.tgt;
+        if (!tgt || tgt.dead) {
+          if (tgt) tgt.liftZ = 0;
+          u.pulverize = null;
+        } else {
+          const slamX = clamp(u.x + Math.cos(u.facing) * (u.r + tgt.r + 8), tgt.r + 30, WORLD - tgt.r - 30);
+          const slamY = clamp(u.y + Math.sin(u.facing) * (u.r + tgt.r + 8), tgt.r + 30, WORLD - tgt.r - 30);
+          tgt.x = slamX; tgt.y = slamY;
+          tgt.stunT = Math.max(tgt.stunT || 0, 0.45);
+          pv.timer -= dt;
+          const phase = clamp(pv.timer / pv.period, 0, 1);
+          tgt.liftZ = Math.sin(phase * Math.PI) * 52;
+          if (pv.timer <= 0) {
+            const lv = pv.lv;
+            const rad = u.def.skills.r.radius + (u.aoeBonus || 0);
+            const dmg = [0, 85, 130, 185][lv] + u.str * 0.82;
+            tgt.liftZ = 0;
+            effects.push({ kind: 'slamImpact', x: slamX, y: slamY, r: rad, t: 0.42, max: 0.42 });
+            for (const o of units) {
+              if (o.dead || o.side === u.side) continue;
+              if (o === tgt || dist(o.x, o.y, slamX, slamY) <= rad + o.r) {
+                applyDamage(o, dmg, 'magic', u);
+                if (!o.dead && o !== tgt) o.stunT = Math.max(o.stunT || 0, 0.4);
+              }
+            }
+            SFX.slam();
+            pv.slamsLeft--;
+            if (pv.slamsLeft <= 0 || tgt.dead) { tgt.liftZ = 0; u.pulverize = null; }
+            else pv.timer = pv.period;
+          }
+        }
+      }
 
       if (u.freezeFieldT > 0) {
         u.freezeFieldT -= dt;
         const lv = u.freezeFieldLv;
-        const rad = [0, 340, 370, 400][lv];
-        const rate = [0, 14, 17, 20][lv];
-        const dmg = [0, 125, 210, 315][lv] + u.int * 0.9 + (u.tMod.rDmg || 0);
+        const rad = [0, 330, 360, 390][lv];
+        const rate = [0, 12, 15, 18][lv];
+        const dmg = [0, 92, 150, 220][lv] + u.int * 0.68 + (u.tMod.rDmg || 0);
         for (const o of units) {
           if (!o.dead && o.side !== u.side && dist(o.x, o.y, u.x, u.y) <= rad) {
             o.slowT = Math.max(o.slowT, 0.4);
-            o.slowAmt = Math.max(o.slowAmt, 0.42);
+            o.slowAmt = Math.max(o.slowAmt, 0.40);
           }
         }
         u.freezeFieldTick -= dt;
@@ -2035,11 +2501,9 @@ function updateSim(dt) {
           u.freezeFieldTick = 1 / rate;
           const a = rand(0, TAU), rr = Math.sqrt(Math.random()) * rad;
           const ex = u.x + Math.cos(a) * rr, ey = u.y + Math.sin(a) * rr;
-          effects.push({ kind: 'iceShard', x: ex, y: ey, r: 95, t: 0.34, max: 0.34 });
+          effects.push({ kind: 'iceShard', x: ex, y: ey, r: 90, t: 0.34, max: 0.34 });
           for (const o of units) {
-            if (!o.dead && o.side !== u.side && dist(o.x, o.y, ex, ey) <= 95 + o.r) {
-              applyDamage(o, dmg, 'magic', u);
-            }
+            if (!o.dead && o.side !== u.side && dist(o.x, o.y, ex, ey) <= 90 + o.r) applyDamage(o, dmg, 'magic', u);
           }
         }
         if (u.freezeFieldT <= 0) { u.freezeFieldT = 0; needRecalc = true; }
@@ -2049,9 +2513,9 @@ function updateSim(dt) {
         u.requiemT -= dt;
         if (u.requiemT <= 0) {
           const lv = u.requiemLv;
-          const rad = 430;
-          const dmg = [0, 180, 290, 420][lv] + u.souls * 16;
-          const fearDur = [0, 1.8, 2.2, 2.6][lv];
+          const rad = 420;
+          const dmg = [0, 165, 260, 360][lv] + u.souls * 7;
+          const fearDur = [0, 1.6, 2.0, 2.4][lv];
           effects.push({ kind: 'requiem', x: u.x, y: u.y, r: rad, t: 0.75, max: 0.75 });
           for (const o of units) {
             if (o.dead || o.side === u.side) continue;
@@ -2089,7 +2553,7 @@ function updateSim(dt) {
       continue;
     }
 
-    if (u.stunT > 0 || (u.isHero && (u.requiemT > 0 || u.freezeFieldT > 0))) continue;
+    if (u.stunT > 0 || (u.isHero && (u.requiemT > 0 || u.freezeFieldT > 0 || u.onslaught || u.leapState || u.pulverize))) continue;
 
     if (u.fearT > 0 && u.rootT <= 0) {
       const a = Math.atan2(u.y - u.fearY, u.x - u.fearX);
@@ -2105,6 +2569,38 @@ function updateSim(dt) {
     else if (u.isNeutral) updateNeutralAI(u, dt);
     else updateLaneCreepAI(u, dt);
   }
+
+  // Traveling straight-line Venomous Gale waves (1 hàng dọc, piercing!)
+  for (const gw of galeWaves) {
+    const prevX = gw.x, prevY = gw.y;
+    const step = Math.min(gw.speed * dt, gw.maxLen - gw.traveled);
+    gw.x += gw.dx * step;
+    gw.y += gw.dy * step;
+    gw.traveled += step;
+    const vx = gw.x - prevX, vy = gw.y - prevY, l2 = vx * vx + vy * vy || 1;
+    for (const u of units.slice()) {
+      if (u.dead || u.side === gw.side || gw.hitIds.has(u.uid)) continue;
+      const t = clamp(((u.x - prevX) * vx + (u.y - prevY) * vy) / l2, 0, 1);
+      const px = prevX + vx * t, py = prevY + vy * t;
+      if (dist(u.x, u.y, px, py) <= gw.halfW + u.r) {
+        gw.hitIds.add(u.uid);
+        applyDamage(u, gw.initDmg, 'magic', gw.owner);
+        if (!u.dead) {
+          u.galeDebuff = { t: 6.0, tick: 0.25, dps: gw.dps, dmgRed: gw.dmgRed, slow: gw.slow, src: gw.owner };
+          u.slowT = Math.max(u.slowT || 0, 6.0);
+          u.slowAmt = Math.max(u.slowAmt || 0, gw.slow);
+          applyVenomInnate(u, gw.owner);
+          if (u.isHero && gw.spawnWards) {
+            spawnPlagueWard(gw.owner, u.x + 56, u.y - 24, gw.wardLv);
+            spawnPlagueWard(gw.owner, u.x - 56, u.y + 24, gw.wardLv);
+          }
+        }
+        effects.push({ kind: 'ring', x: u.x, y: u.y, r: u.r + 22, col: '#a3e635', t: 0.28, max: 0.28 });
+      }
+    }
+    if (gw.traveled >= gw.maxLen) gw.done = true;
+  }
+  galeWaves = galeWaves.filter(gw => !gw.done);
 
   // Projectiles
   for (const p of projectiles) {
@@ -2301,12 +2797,26 @@ function updateEnemyHeroAI(u, dt) {
   const tgt = findNearestEnemy(u, 620);
   if (tgt) {
     const d = dist(u.x, u.y, tgt.x, tgt.y) - (tgt.r || 16);
-    if (u.skLv.q > 0 && u.cd.q <= 0 && d < u.def.skills.q.range - 30 && u.mana >= u.def.skills.q.mana[u.skLv.q - 1]) {
+    if (u.heroId === 'rock' && u.skLv.e > 0 && u.cd.e <= 0 && u.treeT <= 0 && u.mana >= u.def.skills.e.mana[u.skLv.e - 1]) {
+      let nearTree = null, td = u.def.skills.e.range + 20;
+      for (const tr of trees) {
+        if (!tr.alive) continue;
+        const dd = dist(u.x, u.y, tr.x, tr.y);
+        if (dd < td) { td = dd; nearTree = tr; }
+      }
+      if (nearTree) executeSkill(u, 'e', nearTree.x, nearTree.y, null, nearTree);
+    } else if (u.heroId === 'rage' && u.skLv.r > 0 && u.cd.r <= 0 && tgt.isHero && d < u.def.skills.r.range - 15 && u.mana >= u.def.skills.r.mana[u.skLv.r - 1]) {
+      executeSkill(u, 'r', tgt.x, tgt.y, tgt, null);
+    } else if (u.heroId === 'rage' && u.skLv.e > 0 && u.cd.e <= 0 && d < 230 + (u.aoeBonus || 0) && u.mana >= u.def.skills.e.mana[u.skLv.e - 1]) {
+      executeSkill(u, 'e', u.x, u.y, null, null);
+    } else if (u.skLv.q > 0 && u.cd.q <= 0 && d < u.def.skills.q.range - 30 && u.mana >= u.def.skills.q.mana[u.skLv.q - 1] && (u.heroId !== 'rage' || (tgt.isHero && d > 130))) {
       executeSkill(u, 'q', tgt.x, tgt.y, tgt, null);
-    } else if (u.skLv.w > 0 && u.cd.w <= 0 && d < 380 && u.mana >= u.def.skills.w.mana[u.skLv.w - 1]) {
+    } else if (u.skLv.w > 0 && u.cd.w <= 0 && d < (u.heroId === 'rage' ? 500 : 380) && u.mana >= u.def.skills.w.mana[u.skLv.w - 1] && (u.heroId !== 'light' || (tgt.isHero && d > 170))) {
       executeSkill(u, 'w', tgt.x, tgt.y, tgt, null);
     } else if (u.heroId === 'venom' && u.skLv.e > 0 && u.cd.e <= 0 && d < 460 && u.mana >= u.def.skills.e.mana[u.skLv.e - 1]) {
       executeSkill(u, 'e', (u.x + tgt.x) / 2 + rand(-35, 35), (u.y + tgt.y) / 2 + rand(-35, 35), null, null);
+    } else if (u.heroId === 'light' && u.skLv.e > 0 && u.cd.e <= 0 && d < 260 && u.mana >= u.def.skills.e.mana[u.skLv.e - 1]) {
+      executeSkill(u, 'e', u.x, u.y, null, null);
     } else if (u.skLv.r > 0 && u.cd.r <= 0 && u.mana >= u.def.skills.r.mana[u.skLv.r - 1] && tgt.isHero) {
       if (u.def.skills.r.type === 'self' && d < 280) executeSkill(u, 'r', u.x, u.y, null, null);
       else if (u.def.skills.r.type === 'unit' && d < u.def.skills.r.range - 20) executeSkill(u, 'r', tgt.x, tgt.y, tgt, null);
@@ -2340,14 +2850,17 @@ function renderWorld() {
   ctx.save();
   ctx.translate(w / 2 - cam.x, h / 2 - cam.y);
 
-  ctx.fillStyle = '#11221b';
+  // Smooth diagonal battlefield gradient (Radiant emerald-forest -> Dire deep abyssal plum)
+  const bgGrad = ctx.createLinearGradient(0, WORLD, WORLD, 0);
+  bgGrad.addColorStop(0, '#0d221c');
+  bgGrad.addColorStop(0.46, '#102026');
+  bgGrad.addColorStop(0.54, '#14172a');
+  bgGrad.addColorStop(1, '#1b1128');
+  ctx.fillStyle = bgGrad;
   ctx.fillRect(0, 0, WORLD, WORLD);
-  ctx.fillStyle = '#1a1423';
-  ctx.beginPath();
-  ctx.moveTo(0, 0); ctx.lineTo(WORLD, 0); ctx.lineTo(WORLD, WORLD);
-  ctx.closePath(); ctx.fill();
 
-  ctx.strokeStyle = 'rgba(255,255,255,0.03)';
+  // Subtle Abyss-style arena grid
+  ctx.strokeStyle = 'rgba(176, 130, 255, 0.045)';
   ctx.lineWidth = 1;
   const gx0 = Math.floor((cam.x - w/2) / 140) * 140;
   const gy0 = Math.floor((cam.y - h/2) / 140) * 140;
@@ -2356,44 +2869,129 @@ function renderWorld() {
   for (let y = gy0; y < cam.y + h/2 + 140; y += 140) { ctx.moveTo(cam.x - w/2, y); ctx.lineTo(cam.x + w/2, y); }
   ctx.stroke();
 
-  // Winding Rivers & Organic Lakes
+  // Abyss-style subtle ground decorations (pools, ancient runes, neon grass, shards)
+  for (const dc of decos) {
+    if (Math.abs(dc.x - cam.x) > w * 0.65 || Math.abs(dc.y - cam.y) > h * 0.65) continue;
+    ctx.save();
+    ctx.translate(dc.x, dc.y);
+    if (dc.kind === 'pool') {
+      const pg = ctx.createRadialGradient(0, 0, 0, 0, 0, dc.rad);
+      if (dc.dire) { pg.addColorStop(0, 'rgba(176, 38, 255, 0.14)'); pg.addColorStop(1, 'rgba(176, 38, 255, 0)'); }
+      else { pg.addColorStop(0, 'rgba(57, 255, 106, 0.11)'); pg.addColorStop(1, 'rgba(57, 255, 106, 0)'); }
+      ctx.fillStyle = pg;
+      ctx.beginPath(); ctx.arc(0, 0, dc.rad, 0, TAU); ctx.fill();
+    } else if (dc.kind === 'rune') {
+      ctx.strokeStyle = dc.dire ? 'rgba(192, 132, 252, 0.20)' : 'rgba(56, 189, 248, 0.20)';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.arc(0, 0, 18, 0, TAU); ctx.stroke();
+      ctx.beginPath(); ctx.arc(0, 0, 11, 0, TAU); ctx.stroke();
+    } else if (dc.kind === 'grass') {
+      ctx.strokeStyle = dc.dire ? 'rgba(160, 120, 255, 0.26)' : 'rgba(57, 255, 106, 0.30)';
+      ctx.lineWidth = 1.6; ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(0, 4); ctx.lineTo(-5, -5);
+      ctx.moveTo(0, 4); ctx.lineTo(1, -7);
+      ctx.moveTo(0, 4); ctx.lineTo(6, -4);
+      ctx.stroke();
+    } else {
+      ctx.rotate(dc.ang);
+      ctx.fillStyle = dc.dire ? 'rgba(192, 132, 252, 0.25)' : 'rgba(125, 249, 255, 0.24)';
+      ctx.beginPath(); ctx.moveTo(0, -6); ctx.lineTo(4, 2); ctx.lineTo(-3, 5); ctx.closePath(); ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  // Abyss-style Winding Rivers & Organic Lakes (NO center stripe line!)
+  ctx.save();
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
   for (const rv of rivers) {
-    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-    ctx.strokeStyle = '#0b3556'; ctx.lineWidth = rv.width + 14;
+    // Glowing soft shore edge
+    ctx.strokeStyle = 'rgba(130, 200, 255, 0.62)';
+    ctx.lineWidth = rv.width + 10;
     ctx.beginPath();
     rv.pts.forEach((p, i) => i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y));
     ctx.stroke();
-    ctx.strokeStyle = rv.main ? '#115887' : '#0f4c75'; ctx.lineWidth = rv.width;
-    ctx.stroke();
-    ctx.strokeStyle = 'rgba(125, 211, 252, 0.25)'; ctx.lineWidth = rv.width * 0.35;
+    // Clean uniform translucent deep water body (NO line down the middle!)
+    ctx.strokeStyle = rv.main ? '#135c9c' : '#10528c';
+    ctx.lineWidth = rv.width;
     ctx.stroke();
   }
   for (const lk of lakes) {
     ctx.beginPath();
     lk.pts.forEach((p, i) => i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y));
     ctx.closePath();
-    ctx.fillStyle = '#0e4f7a'; ctx.fill();
-    ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 3; ctx.stroke();
+    ctx.fillStyle = '#125996'; ctx.fill();
+    ctx.strokeStyle = 'rgba(130, 200, 255, 0.72)'; ctx.lineWidth = 4; ctx.stroke();
+    // Soft horizontal Abyss water ripples clipped to lake
+    ctx.save();
+    ctx.clip();
+    ctx.strokeStyle = 'rgba(175, 228, 255, 0.30)'; ctx.lineWidth = 1.6;
+    for (let yy = lk.y - lk.r; yy <= lk.y + lk.r; yy += 18) {
+      ctx.beginPath();
+      for (let xx = lk.x - lk.r; xx <= lk.x + lk.r; xx += 18) {
+        const wy = yy + Math.sin(xx * 0.04 + gameTime * 2.1 + yy * 0.09) * 3;
+        if (xx === lk.x - lk.r) ctx.moveTo(xx, wy); else ctx.lineTo(xx, wy);
+      }
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+  // Soft water shimmer flecks drifting across visible river segments
+  ctx.fillStyle = 'rgba(190, 236, 255, 0.24)';
+  for (const rv of rivers) {
+    for (let i = 1; i < rv.pts.length - 1; i++) {
+      const p = rv.pts[i];
+      if (Math.abs(p.x - cam.x) > w * 0.65 || Math.abs(p.y - cam.y) > h * 0.65) continue;
+      const dx = Math.sin(gameTime * 1.8 + i * 1.7) * (rv.width * 0.22);
+      const dy = Math.cos(gameTime * 1.4 + i * 2.3) * (rv.width * 0.16);
+      ctx.beginPath(); ctx.ellipse(p.x + dx, p.y + dy, 9, 2.2, -0.78, 0, TAU); ctx.fill();
+    }
+  }
+  ctx.restore();
+
+  // Warm Skin-Tone Diagonal Lane (màu da ấm, NO center line!)
+  const p0 = lanePt(0), p1 = lanePt(1);
+  ctx.save();
+  ctx.lineCap = 'round';
+  // Soft outer rim shadow & warm earth border
+  ctx.strokeStyle = 'rgba(92, 60, 40, 0.55)'; ctx.lineWidth = 306;
+  ctx.beginPath(); ctx.moveTo(p0.x, p0.y); ctx.lineTo(p1.x, p1.y); ctx.stroke();
+  ctx.strokeStyle = '#c59675'; ctx.lineWidth = 286;
+  ctx.stroke();
+  // Smooth warm peach/skin-tone road surface (completely clean, NO dashed center line!)
+  ctx.strokeStyle = '#e3bfa2'; ctx.lineWidth = 256;
+  ctx.stroke();
+  ctx.strokeStyle = '#e9c8ad'; ctx.lineWidth = 212;
+  ctx.stroke();
+  // Subtle organic sand pebbles along the lane surface
+  for (const pb of lanePebbles) {
+    if (Math.abs(pb.x - cam.x) > w * 0.62 || Math.abs(pb.y - cam.y) > h * 0.62) continue;
+    ctx.save();
+    ctx.translate(pb.x, pb.y); ctx.rotate(pb.ang);
+    ctx.fillStyle = pb.shade > 0.5 ? 'rgba(182, 134, 98, 0.24)' : 'rgba(255, 240, 224, 0.26)';
+    ctx.beginPath(); ctx.ellipse(0, 0, pb.rx, pb.ry, 0, 0, TAU); ctx.fill();
+    ctx.restore();
+  }
+  ctx.restore();
+
+  // Subtle glowing fountain pads at both bases
+  for (const [t, col] of [[0.03, 'rgba(57, 255, 106, 0.16)'], [0.97, 'rgba(248, 113, 113, 0.16)']]) {
+    const bp = lanePt(t);
+    const fg = ctx.createRadialGradient(bp.x, bp.y, 18, bp.x, bp.y, 230);
+    fg.addColorStop(0, col); fg.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = fg;
+    ctx.beginPath(); ctx.arc(bp.x, bp.y, 230, 0, TAU); ctx.fill();
   }
 
-  // Diagonal Lane Road
-  const p0 = lanePt(0), p1 = lanePt(1);
-  ctx.lineCap = 'round';
-  ctx.strokeStyle = '#292524'; ctx.lineWidth = 285;
-  ctx.beginPath(); ctx.moveTo(p0.x, p0.y); ctx.lineTo(p1.x, p1.y); ctx.stroke();
-  ctx.strokeStyle = '#3a342f'; ctx.lineWidth = 245;
-  ctx.stroke();
-  ctx.strokeStyle = 'rgba(250, 204, 21, 0.08)'; ctx.lineWidth = 6;
-  ctx.setLineDash([28, 22]); ctx.stroke(); ctx.setLineDash([]);
-
   for (const cp of camps) {
-    ctx.fillStyle = 'rgba(250, 204, 21, 0.06)';
+    ctx.fillStyle = 'rgba(250, 204, 21, 0.05)';
     ctx.strokeStyle = 'rgba(250, 204, 21, 0.22)';
     ctx.lineWidth = 2;
     ctx.beginPath(); ctx.arc(cp.x, cp.y, 110, 0, TAU); ctx.fill(); ctx.stroke();
   }
 
-  ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 10;
+  // Red outer map border
+  ctx.strokeStyle = '#ff2a2a'; ctx.lineWidth = 10;
   ctx.strokeRect(10, 10, WORLD - 20, WORLD - 20);
 
   if (showExpRange && player && !player.dead) {
@@ -2405,41 +3003,26 @@ function renderWorld() {
     ctx.restore();
   }
 
-  // Solid Rocks
+  // Abyss 2-Style Rocks (Crystal & Pillar — pre-cached sprites!)
   for (const rk of rocks) {
     if (Math.abs(rk.x - cam.x) > w * 0.65 || Math.abs(rk.y - cam.y) > h * 0.65) continue;
-    ctx.save(); ctx.translate(rk.x, rk.y);
-    ctx.fillStyle = 'rgba(0,0,0,0.35)';
-    ctx.beginPath(); ctx.ellipse(4, 6, rk.r * 0.95, rk.r * 0.72, 0, 0, TAU); ctx.fill();
-    ctx.beginPath();
-    rk.pts.forEach((p, i) => i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y));
-    ctx.closePath();
-    ctx.fillStyle = '#475569'; ctx.fill();
-    ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 2; ctx.stroke();
-    ctx.restore();
+    const sp = getAbyssRockSprite(rk);
+    ctx.drawImage(sp.c, rk.x - sp.size / 2, rk.y - sp.size / 2);
   }
 
-  // Solid Trees
+  // Abyss-Style Trees (9 oval stones + brown trunk + glowing neon-green 4-lobe canopy!)
   const activeAimKey = skillHold.active ? skillHold.key : targetingSkill;
   for (const tr of trees) {
     if (!tr.alive) continue;
     if (Math.abs(tr.x - cam.x) > w * 0.65 || Math.abs(tr.y - cam.y) > h * 0.65) continue;
-    ctx.save(); ctx.translate(tr.x, tr.y);
-    ctx.fillStyle = 'rgba(0,0,0,0.35)';
-    ctx.beginPath(); ctx.ellipse(5, 8, tr.r * 0.9, tr.r * 0.65, 0, 0, TAU); ctx.fill();
-    ctx.fillStyle = '#5c3a21';
-    ctx.fillRect(-4, -2, 8, 12);
-    ctx.fillStyle = tr.shade > 0.5 ? '#15803d' : '#166534';
-    ctx.beginPath(); ctx.arc(0, -6, tr.r * 0.86, 0, TAU); ctx.fill();
-    ctx.fillStyle = '#22c55e';
-    ctx.beginPath(); ctx.arc(-4, -10, tr.r * 0.45, 0, TAU); ctx.fill();
-    if (activeAimKey === 'e' && player && player.heroId === 'rock' && dist(player.x, player.y, tr.x, tr.y) <= player.def.skills.e.range + 45) {
+    const sp = getAbyssTreeSprite(tr);
+    ctx.drawImage(sp.c, tr.x - sp.size / 2, tr.y - sp.size / 2);
+    if (activeAimKey === 'e' && player && player.heroId === 'rock' && dist(player.x, player.y, tr.x, tr.y) <= player.def.skills.e.range + tr.r + 18) {
       const isLocked = skillHold.active && skillHold.aimTree === tr;
-      ctx.strokeStyle = isLocked ? '#fde047' : 'rgba(250, 204, 21, 0.55)';
-      ctx.lineWidth = isLocked ? 3.5 : 2;
-      ctx.beginPath(); ctx.arc(0, -4, tr.r + 5, 0, TAU); ctx.stroke();
+      ctx.strokeStyle = isLocked ? '#fde047' : 'rgba(250, 204, 21, 0.75)';
+      ctx.lineWidth = isLocked ? 4 : 2.2;
+      ctx.beginPath(); ctx.arc(tr.x, tr.y - 4, tr.r + 10, 0, TAU); ctx.stroke();
     }
-    ctx.restore();
   }
 
   // Structures (NO laser line! Pure projectiles only)
@@ -2508,6 +3091,56 @@ function renderWorld() {
       ctx.fillStyle = `rgba(132, 204, 22, ${0.14 * k})`;
       ctx.beginPath(); ctx.arc(ef.x, ef.y, rr, 0, TAU); ctx.fill();
       ctx.strokeStyle = `rgba(163, 230, 53, ${0.85 * k})`; ctx.lineWidth = 4; ctx.stroke();
+    } else if (ef.kind === 'lightning') {
+      // Jagged lightning bolt from hero to target
+      const segs = 7;
+      ctx.save();
+      ctx.strokeStyle = `rgba(253, 224, 71, ${k})`; ctx.lineWidth = 5; ctx.lineCap = 'round';
+      ctx.shadowColor = '#38bdf8'; ctx.shadowBlur = 16;
+      ctx.beginPath(); ctx.moveTo(ef.sx, ef.sy);
+      for (let i = 1; i < segs; i++) {
+        const f = i / segs;
+        const jx = ef.sx + (ef.x - ef.sx) * f + (Math.sin(i * 19 + ef.t * 40) * 16);
+        const jy = ef.sy + (ef.y - ef.sy) * f + (Math.cos(i * 23 + ef.t * 40) * 16);
+        ctx.lineTo(jx, jy);
+      }
+      ctx.lineTo(ef.x, ef.y); ctx.stroke();
+      ctx.strokeStyle = `rgba(255, 255, 255, ${k})`; ctx.lineWidth = 2; ctx.stroke();
+      ctx.restore();
+    } else if (ef.kind === 'blinkTrail') {
+      ctx.save();
+      const g = ctx.createLinearGradient(ef.sx, ef.sy, ef.x, ef.y);
+      g.addColorStop(0, 'rgba(56, 189, 248, 0)');
+      g.addColorStop(1, `rgba(253, 224, 71, ${0.85 * k})`);
+      ctx.strokeStyle = g; ctx.lineWidth = 14 * k; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(ef.sx, ef.sy); ctx.lineTo(ef.x, ef.y); ctx.stroke();
+      ctx.restore();
+    } else if (ef.kind === 'doubleSlash') {
+      ctx.save(); ctx.translate(ef.x, ef.y);
+      ctx.strokeStyle = `rgba(253, 224, 71, ${k})`; ctx.lineWidth = 4; ctx.shadowColor = '#38bdf8'; ctx.shadowBlur = 12;
+      ctx.beginPath();
+      ctx.moveTo(-ef.r * 0.7, -ef.r * 0.7); ctx.lineTo(ef.r * 0.7, ef.r * 0.7);
+      ctx.moveTo(ef.r * 0.7, -ef.r * 0.7); ctx.lineTo(-ef.r * 0.7, ef.r * 0.7);
+      ctx.stroke();
+      ctx.restore();
+    } else if (ef.kind === 'shockwave') {
+      const rr = ef.r * (1 - k * 0.65);
+      ctx.fillStyle = `rgba(239, 68, 68, ${0.22 * k})`;
+      ctx.beginPath(); ctx.arc(ef.x, ef.y, ef.r, 0, TAU); ctx.fill();
+      ctx.strokeStyle = `rgba(249, 115, 22, ${0.95 * k})`; ctx.lineWidth = 7 * k + 2;
+      ctx.beginPath(); ctx.arc(ef.x, ef.y, rr, 0, TAU); ctx.stroke();
+      ctx.strokeStyle = `rgba(254, 202, 202, ${0.8 * k})`; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.arc(ef.x, ef.y, ef.r, 0, TAU); ctx.stroke();
+    } else if (ef.kind === 'slamImpact') {
+      ctx.fillStyle = `rgba(220, 38, 38, ${0.32 * k})`;
+      ctx.beginPath(); ctx.arc(ef.x, ef.y, ef.r, 0, TAU); ctx.fill();
+      ctx.strokeStyle = `rgba(250, 204, 21, ${0.95 * k})`; ctx.lineWidth = 5 * k + 1.5;
+      ctx.beginPath(); ctx.arc(ef.x, ef.y, ef.r * (1.1 - 0.25 * k), 0, TAU); ctx.stroke();
+      ctx.strokeStyle = `rgba(254, 215, 170, ${0.85 * k})`; ctx.lineWidth = 2.2;
+      for (let i = 0; i < 6; i++) {
+        const a = (i / 6) * TAU + 0.3;
+        ctx.beginPath(); ctx.moveTo(ef.x, ef.y); ctx.lineTo(ef.x + Math.cos(a) * ef.r * 0.85, ef.y + Math.sin(a) * ef.r * 0.85); ctx.stroke();
+      }
     } else if (ef.kind === 'ring') {
       ctx.strokeStyle = ef.col; ctx.globalAlpha = k; ctx.lineWidth = 3;
       ctx.beginPath(); ctx.arc(ef.x, ef.y, ef.r * (1.2 - 0.2 * k), 0, TAU); ctx.stroke();
@@ -2547,6 +3180,16 @@ function renderWorld() {
       ctx.beginPath(); ctx.arc(u.x, ey, 3.5, 0, TAU); ctx.fill();
       ctx.restore();
     }
+    if (u.blindT > 0) {
+      // Blinding radiant flash ring + crossed-out eye indicator
+      const by = u.y - u.r - (u.trueSightT > 0 ? 40 : 28);
+      ctx.save();
+      ctx.strokeStyle = '#fde047'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(u.x, by, 7, 0, TAU); ctx.stroke();
+      ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 2.2;
+      ctx.beginPath(); ctx.moveTo(u.x - 9, by - 7); ctx.lineTo(u.x + 9, by + 7); ctx.stroke();
+      ctx.restore();
+    }
 
     if (player && player.target === u) {
       ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 2;
@@ -2577,6 +3220,34 @@ function renderWorld() {
       ctx.beginPath(); ctx.arc(ef.x, ef.y, ef.r, 0, TAU); ctx.fill();
       ctx.globalAlpha = 1;
     }
+  }
+
+  // Traveling straight-line Venomous Gale waves (1 hàng dọc, NO round end splash!)
+  for (const gw of galeWaves) {
+    ctx.save();
+    const fade = 1 - Math.max(0, (gw.traveled / gw.maxLen - 0.72) / 0.28);
+    // Trailing toxic mist corridor
+    const tx = gw.x - gw.dx * Math.min(gw.traveled, 190);
+    const ty = gw.y - gw.dy * Math.min(gw.traveled, 190);
+    const gr = ctx.createLinearGradient(tx, ty, gw.x, gw.y);
+    gr.addColorStop(0, 'rgba(77, 124, 15, 0)');
+    gr.addColorStop(0.65, `rgba(132, 204, 22, ${0.42 * fade})`);
+    gr.addColorStop(1, `rgba(190, 242, 100, ${0.88 * fade})`);
+    ctx.strokeStyle = gr; ctx.lineWidth = gw.halfW * 1.45; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(tx, ty); ctx.lineTo(gw.x, gw.y); ctx.stroke();
+    // Sharp venom wave front (straight perpendicular bar + glowing venom droplets)
+    ctx.translate(gw.x, gw.y);
+    ctx.rotate(gw.ang);
+    ctx.shadowColor = '#84cc16'; ctx.shadowBlur = 16;
+    ctx.fillStyle = `rgba(163, 230, 53, ${0.95 * fade})`;
+    for (let i = -3; i <= 3; i++) {
+      const py = (i / 3) * (gw.halfW * 0.78);
+      const px = Math.abs(i) * -7 + Math.sin(gameTime * 28 + i * 2) * 3;
+      ctx.beginPath(); ctx.ellipse(px, py, 14 - Math.abs(i) * 1.4, 7.5, 0, 0, TAU); ctx.fill();
+    }
+    ctx.fillStyle = `rgba(236, 252, 203, ${0.9 * fade})`;
+    ctx.beginPath(); ctx.ellipse(2, 0, 9, 4.5, 0, 0, TAU); ctx.fill();
+    ctx.restore();
   }
 
   // Projectiles (with comet tail for tower projectiles!)
@@ -2617,17 +3288,44 @@ function renderWorld() {
     const rawWx = skillHold.active ? skillHold.aimWx : mouse.wx;
     const rawWy = skillHold.active ? skillHold.aimWy : mouse.wy;
 
-    if (sk.type === 'ground') {
+    if (sk.type === 'line') {
+      let ang = Math.atan2(rawWy - player.y, rawWx - player.x);
+      if (dist(player.x, player.y, rawWx, rawWy) < 8) ang = player.facing;
+      const len = sk.length || sk.range;
+      const hw = (sk.width || 108) * 0.5;
+      ctx.save();
+      ctx.translate(player.x, player.y);
+      ctx.rotate(ang);
+      ctx.fillStyle = cancelTint ? 'rgba(239, 68, 68, 0.18)' : 'rgba(132, 204, 22, 0.22)';
+      ctx.strokeStyle = cancelTint ? '#ef4444' : '#a3e635';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.rect(0, -hw, len, hw * 2); ctx.fill(); ctx.stroke();
+      // Directional arrow chevrons inside corridor
+      ctx.strokeStyle = cancelTint ? 'rgba(239,68,68,0.6)' : 'rgba(217,249,157,0.75)';
+      ctx.lineWidth = 3;
+      for (let d = 140; d < len - 20; d += 150) {
+        ctx.beginPath(); ctx.moveTo(d - 18, -hw * 0.42); ctx.lineTo(d + 12, 0); ctx.lineTo(d - 18, hw * 0.42); ctx.stroke();
+      }
+      ctx.restore();
+    } else if (sk.type === 'ground') {
       let tx = rawWx, ty = rawWy;
       const d = dist(player.x, player.y, tx, ty);
       if (d > sk.range) { const a = Math.atan2(ty - player.y, tx - player.x); tx = player.x + Math.cos(a) * sk.range; ty = player.y + Math.sin(a) * sk.range; }
       ctx.fillStyle = cancelTint ? 'rgba(239, 68, 68, 0.18)' : 'rgba(250, 204, 21, 0.18)';
       ctx.strokeStyle = ringCol; ctx.lineWidth = 2.5;
-      ctx.beginPath(); ctx.arc(tx, ty, sk.radius, 0, TAU); ctx.fill(); ctx.stroke();
+      const previewRad = sk.radius + ((player.heroId === 'rage' && sk.radius > 60) ? (player.aoeBonus || 0) : 0);
+      ctx.beginPath(); ctx.arc(tx, ty, previewRad, 0, TAU); ctx.fill(); ctx.stroke();
     } else if (sk.type === 'unit') {
       const snap = skillHold.active ? skillHold.aimTarget : resolveAimSnap(player, sk, rawWx, rawWy).aimTarget;
       const lx = snap ? snap.x : rawWx, ly = snap ? snap.y : rawWy;
       const lr = snap ? snap.r + 10 : 28;
+      if (player.heroId === 'rage' && sk.radius) {
+        const aoeR = sk.radius + (player.aoeBonus || 0);
+        ctx.fillStyle = cancelTint ? 'rgba(239, 68, 68, 0.1)' : 'rgba(249, 115, 22, 0.14)';
+        ctx.strokeStyle = cancelTint ? 'rgba(239, 68, 68, 0.5)' : 'rgba(249, 115, 22, 0.65)';
+        ctx.lineWidth = 2; ctx.setLineDash([8, 6]);
+        ctx.beginPath(); ctx.arc(lx, ly, aoeR, 0, TAU); ctx.fill(); ctx.stroke(); ctx.setLineDash([]);
+      }
       ctx.strokeStyle = cancelTint ? '#94a3b8' : '#ef4444'; ctx.lineWidth = 3;
       ctx.beginPath(); ctx.arc(lx, ly, lr, 0, TAU); ctx.stroke();
       if (snap) {
@@ -2663,8 +3361,22 @@ function drawUnitBar(x, y, w, h, ratio, col) {
 }
 
 function drawHeroModel(u) {
+  if (u.onslaught) {
+    ctx.save();
+    ctx.strokeStyle = u.onslaught.phase === 'charge' ? 'rgba(239, 68, 68, 0.8)' : 'rgba(250, 204, 21, 0.95)';
+    ctx.lineWidth = u.onslaught.phase === 'charge' ? 3 : 5;
+    ctx.setLineDash([12, 8]);
+    ctx.beginPath(); ctx.moveTo(u.x, u.y); ctx.lineTo(u.onslaught.tx, u.onslaught.ty); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.restore();
+  }
+  const lz = u.liftZ || 0;
+  if (lz > 1) {
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.42)';
+    ctx.beginPath(); ctx.ellipse(u.x, u.y + u.r * 0.45, u.r * 0.95, u.r * 0.5, 0, 0, TAU); ctx.fill();
+  }
   ctx.save();
-  ctx.translate(u.x, u.y);
+  ctx.translate(u.x, u.y - lz);
 
   if (u.freezeFieldT > 0) {
     const rad = [0, 340, 370, 400][u.freezeFieldLv];
@@ -2760,6 +3472,57 @@ function drawHeroModel(u) {
     ctx.moveTo(R * 0.75, -4); ctx.lineTo(R * 1.25, -7);
     ctx.moveTo(R * 0.75, 4); ctx.lineTo(R * 1.25, 7);
     ctx.stroke();
+  } else if (u.heroId === 'light') {
+    // Crackling speed aura when speed-boosted
+    const fast = (u.blinkMsT > 0 || u.surgeT > 0 || u.echoMsT > 0);
+    if (fast) {
+      ctx.strokeStyle = 'rgba(253, 224, 71, 0.78)'; ctx.lineWidth = 2.2;
+      ctx.beginPath(); ctx.arc(0, 0, R + 9 + Math.sin(gameTime * 20) * 3, 0, TAU); ctx.stroke();
+    }
+    // Radiant cape / light wings behind
+    ctx.fillStyle = 'rgba(56, 189, 248, 0.65)';
+    ctx.beginPath();
+    ctx.moveTo(-R * 0.25, -R * 0.72); ctx.lineTo(-R * 1.4, -R * 0.95); ctx.lineTo(-R * 0.95, 0);
+    ctx.lineTo(-R * 1.4, R * 0.95); ctx.lineTo(-R * 0.25, R * 0.72);
+    ctx.closePath(); ctx.fill();
+    // Sleek radiant armored body
+    ctx.fillStyle = u.flash > 0 ? '#fff' : '#fef08a';
+    ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2.4;
+    ctx.beginPath(); ctx.arc(0, 0, R * 0.84, 0, TAU); ctx.fill(); ctx.stroke();
+    // Visor & glowing cyan eyes
+    ctx.fillStyle = '#0f172a';
+    ctx.beginPath(); ctx.arc(R * 0.25, 0, R * 0.42, -1.0, 1.0); ctx.fill();
+    ctx.fillStyle = '#38bdf8';
+    ctx.beginPath(); ctx.arc(R * 0.45, -4, 2.6, 0, TAU); ctx.arc(R * 0.45, 4, 2.6, 0, TAU); ctx.fill();
+    // Twin radiant energy blades (melee)
+    ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 3.5; ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(R * 0.25, -R * 0.72); ctx.lineTo(R * 1.65, -R * 0.45);
+    ctx.moveTo(R * 0.25, R * 0.72); ctx.lineTo(R * 1.65, R * 0.45);
+    ctx.stroke();
+    ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 1.6; ctx.stroke();
+  } else if (u.heroId === 'rage') {
+    if (u.rageBuffT > 0 || u.onslaught) {
+      ctx.fillStyle = 'rgba(239, 68, 68, 0.22)';
+      ctx.beginPath(); ctx.arc(0, 0, R + 12 + Math.sin(gameTime * 16) * 3, 0, TAU); ctx.fill();
+      ctx.strokeStyle = '#f97316'; ctx.lineWidth = 2.8; ctx.stroke();
+    }
+    ctx.fillStyle = u.flash > 0 ? '#fff' : '#7f1d1d';
+    ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 2.8;
+    ctx.beginPath();
+    ctx.moveTo(R * 0.95, 0); ctx.lineTo(R * 0.55, R * 0.92); ctx.lineTo(-R * 0.55, R * 0.95);
+    ctx.lineTo(-R * 0.95, R * 0.45); ctx.lineTo(-R * 0.95, -R * 0.45); ctx.lineTo(-R * 0.55, -R * 0.95); ctx.lineTo(R * 0.55, -R * 0.92);
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = '#fca5a5'; ctx.lineWidth = 3.5; ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(R * 0.2, -R * 0.65); ctx.quadraticCurveTo(R * 0.85, -R * 1.25, R * 1.3, -R * 0.72);
+    ctx.moveTo(R * 0.2, R * 0.65); ctx.quadraticCurveTo(R * 0.85, R * 1.25, R * 1.3, R * 0.72);
+    ctx.stroke();
+    ctx.fillStyle = '#fde047';
+    ctx.beginPath(); ctx.arc(R * 0.42, -5.5, 3.2, 0, TAU); ctx.arc(R * 0.42, 5.5, 3.2, 0, TAU); ctx.fill();
+    ctx.fillStyle = '#dc2626'; ctx.strokeStyle = '#f97316'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(R * 0.88, -R * 0.65, 7, 0, TAU); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.arc(R * 0.88, R * 0.65, 7, 0, TAU); ctx.fill(); ctx.stroke();
   }
 
   ctx.restore();
@@ -2775,6 +3538,10 @@ function drawHeroModel(u) {
     drawUnitBar(u.x, u.y + u.r + 10, 56, 5, u.freezeFieldT / 6.0, '#38bdf8');
   } else if (u.requiemT > 0) {
     drawUnitBar(u.x, u.y + u.r + 10, 56, 5, 1 - u.requiemT / 1.5, '#c084fc');
+  } else if (u.onslaught && u.onslaught.phase === 'charge') {
+    drawUnitBar(u.x, u.y + u.r + 10, 58, 5, 1 - u.onslaught.t / u.onslaught.maxT, '#ef4444');
+  } else if (u.pulverize) {
+    drawUnitBar(u.x, u.y + u.r + 10, 58, 5, u.pulverize.slamsLeft / u.pulverize.totalSlams, '#f97316');
   }
 }
 
@@ -2801,8 +3568,13 @@ function drawCreepModel(u) {
   const col = u.side === 'rad' ? '#22c55e' : '#ef4444';
   const dark = u.side === 'rad' ? '#14532d' : '#7f1d1d';
   const R = u.r;
+  const lz = u.liftZ || 0;
+  if (lz > 1) {
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
+    ctx.beginPath(); ctx.ellipse(u.x, u.y + R * 0.4, R * 0.9, R * 0.45, 0, 0, TAU); ctx.fill();
+  }
   ctx.save();
-  ctx.translate(u.x, u.y);
+  ctx.translate(u.x, u.y - lz);
   ctx.rotate(u.facing);
 
   ctx.fillStyle = u.flash > 0 ? '#fff' : dark;
@@ -2846,8 +3618,13 @@ function drawCreepModel(u) {
 
 function drawNeutralModel(u) {
   const R = u.r;
+  const lz = u.liftZ || 0;
+  if (lz > 1) {
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
+    ctx.beginPath(); ctx.ellipse(u.x, u.y + R * 0.4, R * 0.9, R * 0.45, 0, 0, TAU); ctx.fill();
+  }
   ctx.save();
-  ctx.translate(u.x, u.y);
+  ctx.translate(u.x, u.y - lz);
   ctx.rotate(u.facing);
   ctx.fillStyle = u.flash > 0 ? '#fff' : '#292524';
   ctx.strokeStyle = u.col; ctx.lineWidth = 2.5;
@@ -2880,7 +3657,7 @@ function renderMinimap() {
     mmCtx.closePath(); mmCtx.fill();
   }
 
-  mmCtx.strokeStyle = '#475569'; mmCtx.lineWidth = 7;
+  mmCtx.strokeStyle = '#dfb898'; mmCtx.lineWidth = 7;
   mmCtx.beginPath(); mmCtx.moveTo(0, S); mmCtx.lineTo(S, 0); mmCtx.stroke();
 
   for (const cp of camps) {
@@ -2954,6 +3731,8 @@ function updateHudImmediate() {
   let extra = `⚔ ${player.dmg} · 🛡 ${player.armor.toFixed(1)} · 👟 ${Math.round(player.speed)}`;
   if (player.heroId === 'shadow') extra += ` · 💀 ${player.souls}/${shadowMaxSouls(player)}`;
   if (player.heroId === 'venom') extra += ` · 🐍 ${units.filter(u => !u.dead && u.isWard && u.owner === player).length}/10`;
+  if (player.heroId === 'light') extra += ` · ⚡ +${(player.innateAgiBonus || 0).toFixed(1)} AGI`;
+  if (player.heroId === 'rage') extra += ` · 💥 +${Math.round(player.aoeBonus || 0)} AoE`;
   $('subStats').textContent = extra;
 
   $('clockTxt').textContent = fmtClock(gameTime);
@@ -2971,7 +3750,7 @@ function updateHudImmediate() {
     $('mana' + K).textContent = (sk.mana && lv > 0) ? sk.mana[lv - 1] : '';
     const btn = $('btn' + K);
     btn.classList.toggle('locked', lv === 0);
-    btn.classList.toggle('active-buff', (k === 'w' && (player.stoneGuardT > 0 || player.frenzyT > 0)) || (k === 'e' && player.treeT > 0) || (k === 'r' && player.freezeFieldT > 0));
+    btn.classList.toggle('active-buff', (k === 'w' && (player.stoneGuardT > 0 || player.frenzyT > 0 || player.blinkMsT > 0)) || (k === 'e' && (player.treeT > 0 || player.surgeT > 0 || player.rageBuffT > 0)) || (k === 'r' && (player.freezeFieldT > 0 || player.echoMsT > 0 || !!player.pulverize)));
     const cdEl = $('cd' + K);
     if (player.cd[k] > 0) {
       cdEl.classList.remove('hidden');
@@ -3152,7 +3931,7 @@ function startMatch() {
   buildJungleCamps(structures);
   buildForestAndRocks(structures);
 
-  units = []; projectiles = []; effects = []; floatTexts = [];
+  units = []; projectiles = []; effects = []; floatTexts = []; galeWaves = [];
   gameTime = 0; waveNum = 0; nextWaveT = 1.5;
   radKills = 0; direKills = 0;
   gameOver = false; paused = false; targetingSkill = null;
