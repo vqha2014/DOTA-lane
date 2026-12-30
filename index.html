@@ -40,10 +40,10 @@
     -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
     text-align: center;
   }
-  .start-sub { color: var(--muted); font-size: 0.92rem; margin: 6px 0 20px; text-align: center; max-width: 680px; }
+  .start-sub { color: var(--muted); font-size: 0.9rem; margin: 6px 0 20px; text-align: center; max-width: 720px; line-height: 1.45; }
   .hero-grid {
-    display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-    gap: 14px; width: min(820px, 100%); margin-bottom: 20px;
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(215px, 1fr));
+    gap: 14px; width: min(960px, 100%); margin-bottom: 20px;
   }
   .hero-card {
     background: rgba(15, 23, 42, 0.85); border: 2px solid rgba(148, 163, 184, 0.25);
@@ -68,7 +68,7 @@
     cursor: pointer; box-shadow: 0 0 22px rgba(56, 189, 248, 0.3);
   }
   .primary-btn:active { transform: scale(0.97); }
-  .ctrl-hint { margin-top: 14px; font-size: 0.76rem; color: var(--muted); text-align: center; max-width: 720px; line-height: 1.5; }
+  .ctrl-hint { margin-top: 14px; font-size: 0.76rem; color: var(--muted); text-align: center; max-width: 740px; line-height: 1.5; }
 
   /* ===== HUD Widgets (Draggable in Layout Mode) ===== */
   #hudLayer { position: fixed; inset: 0; pointer-events: none; z-index: 10; }
@@ -196,10 +196,53 @@
   }
   #atkBtn.holding { border-color: #facc15; box-shadow: 0 0 24px #facc15; }
 
+  /* Compact Hold-Aim Skill Joystick & Cancel Button */
+  #skillJoyPad {
+    position: fixed; z-index: 28; pointer-events: none;
+    width: 112px; height: 112px; border-radius: 50%;
+    border: 2px solid rgba(250, 204, 21, 0.75);
+    background: radial-gradient(circle, rgba(250, 204, 21, 0.12), rgba(15, 23, 42, 0.58));
+    transform: translate(-50%, -50%);
+    box-shadow: 0 0 18px rgba(250, 204, 21, 0.3);
+  }
+  #skillJoyPad.cancel-over {
+    border-color: rgba(239, 68, 68, 0.9);
+    background: radial-gradient(circle, rgba(239, 68, 68, 0.18), rgba(15, 23, 42, 0.65));
+  }
+  #skillJoyKnob {
+    position: absolute; left: 50%; top: 50%;
+    width: 34px; height: 34px; border-radius: 50%;
+    margin-left: -17px; margin-top: -17px;
+    background: radial-gradient(circle at 35% 35%, #fef08a, #f59e0b);
+    border: 2px solid #fff;
+    box-shadow: 0 0 12px rgba(250, 204, 21, 0.85);
+  }
+  #skillJoyPad.cancel-over #skillJoyKnob {
+    background: radial-gradient(circle at 35% 35%, #fecaca, #ef4444);
+    box-shadow: 0 0 14px rgba(239, 68, 68, 0.9);
+  }
+  #cancelSkillBtn {
+    position: fixed; z-index: 32; pointer-events: none;
+    width: 66px; height: 66px; border-radius: 50%;
+    border: 2.5px solid #f87171;
+    background: rgba(127, 29, 29, 0.85);
+    color: #fee2e2; font-weight: 900; font-size: 0.72rem;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    transform: translate(-50%, -50%);
+    box-shadow: 0 0 18px rgba(239, 68, 68, 0.45);
+    transition: transform 0.08s ease, background 0.08s ease, box-shadow 0.08s ease;
+  }
+  #cancelSkillBtn b { font-size: 1.15rem; line-height: 1; }
+  #cancelSkillBtn.over {
+    transform: translate(-50%, -50%) scale(1.18);
+    background: #dc2626; border-color: #fff; color: #fff;
+    box-shadow: 0 0 28px rgba(239, 68, 68, 0.95);
+  }
+
   /* Floating Tooltips */
   #tooltip {
     position: fixed; z-index: 35; pointer-events: none;
-    max-width: 280px; background: rgba(9, 14, 28, 0.96);
+    max-width: 300px; background: rgba(9, 14, 28, 0.96);
     border: 1.5px solid var(--accent); border-radius: 10px;
     padding: 10px 12px; font-size: 0.76rem; line-height: 1.45;
     box-shadow: 0 10px 28px rgba(0,0,0,0.65);
@@ -286,12 +329,12 @@
 <!-- Hero Select -->
 <div id="startScreen">
   <div class="start-title">DOTA LANE</div>
-  <div class="start-sub">1-Lane MOBA Arena · 1 STR = 5 HP &amp; 0.1 regen · 1 AGI = 1 AS &amp; 0.1 Giáp · 1 INT = 2 Mana &amp; 0.1 regen · 4 loại lính · 12 bãi quái rừng</div>
+  <div class="start-sub">1-Lane Arena · 1 STR = 5 HP &amp; 0.1 regen · 1 AGI = 1 AS &amp; 0.1 Giáp · 1 INT = 2 Mana &amp; 0.1 regen · 1 Chỉ số chính = +1 Sát thương cơ bản · Nội tại tăng sức mạnh theo cấp</div>
   <div class="hero-grid" id="heroGrid"></div>
   <button class="primary-btn" id="playBtn">VÀO TRẬN</button>
   <div class="ctrl-hint">
-    <b>PC:</b> WASD/Mũi tên di chuyển · Chuột phải đánh/di chuyển · Q/W/E/R/D tung chiêu (chiêu target bấm phím rồi click trái, chuột phải/Esc để hủy) · T mở Talent Tree · P/Esc tạm dừng.<br>
-    <b>Mobile/Tablet:</b> Kéo màn hình để di chuyển · Chạm/giữ-kéo nút Đánh để chọn mục tiêu · Chạm nút chiêu rồi chạm bản đồ để tung chiêu.
+    <b>PC:</b> WASD/Mũi tên di chuyển · Chuột phải đánh/di chuyển · Q/W/E/R/D tung chiêu · T mở Talent Tree · P/Esc tạm dừng.<br>
+    <b>Giữ nút chiêu Target:</b> Bấm giữ &amp; kéo nhẹ trong vòng ngắm nhỏ quanh nút chiêu để chỉnh mục tiêu, kéo sang nút <b>✕ HỦY</b> để hủy, thả ra để tung chiêu.
   </div>
 </div>
 
@@ -385,6 +428,10 @@
       <button id="atkBtn" title="Chạm: đánh gần nhất · Giữ & kéo thả vào mục tiêu">⚔️<br>ĐÁNH</button>
     </div>
   </div>
+
+  <!-- Compact Skill Hold-Aim Pad & Cancel Button -->
+  <div id="skillJoyPad" class="hidden"><div id="skillJoyKnob"></div></div>
+  <div id="cancelSkillBtn" class="hidden"><b>✕</b><span>HỦY</span></div>
 </div>
 
 <!-- Tooltip -->
@@ -501,10 +548,13 @@ const SFX = (() => {
   }
   return {
     hit: () => tone(240, 110, 0.07, 'square', 0.045),
+    tower: () => tone(420, 170, 0.11, 'triangle', 0.055),
     cast: () => tone(520, 880, 0.14, 'triangle', 0.08),
     ice: () => tone(1100, 560, 0.16, 'sine', 0.07),
     rock: () => tone(140, 52, 0.24, 'sawtooth', 0.11),
     shadow: () => tone(310, 95, 0.22, 'sawtooth', 0.09),
+    venom: () => tone(420, 190, 0.18, 'sawtooth', 0.075),
+    cancel: () => tone(260, 160, 0.09, 'sine', 0.05),
     lvl: () => [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => tone(f, f * 1.02, 0.15, 'triangle', 0.09), i * 65)),
     die: () => tone(380, 45, 0.55, 'sawtooth', 0.12),
     win: () => [523, 659, 784, 1046, 1318].forEach((f, i) => setTimeout(() => tone(f, f, 0.22, 'triangle', 0.1), i * 90))
@@ -514,30 +564,35 @@ const SFX = (() => {
 // ===== Constants & Map Geometry (4200 x 4200) =====
 const WORLD = 4200;
 const EXP_RANGE = 1050;
-const TOWER_RANGE = 450;
+const TOWER_RANGE = 480; // Strictly greater than ALL hero attack ranges
 const WAVE_INTERVAL = 26;
 const HERO_RESPAWN_BASE = 8;
+const SKILL_JOY_R = 52; // Small compact aiming area around pressed skill button
 
-// Diagonal lane from Radiant (bottom-left) to Dire (top-right): x + y = WORLD
 function lanePt(t) {
   return { x: 260 + t * (WORLD - 520), y: WORLD - 260 - t * (WORLD - 520) };
 }
 function distToLane(x, y) {
-  // line x + y = WORLD
   return Math.abs(x + y - WORLD) / Math.SQRT2;
 }
 
-// ===== Hero Definitions =====
+// ===== Hero Definitions (Original descriptions, higher HP, range < TOWER_RANGE, 1 Primary = 1 Base Dmg, Scaling Innates) =====
 const HERO_DEFS = {
   rock: {
     id: 'rock', name: 'Rock', attr: 'STR', attrName: 'Strength', element: 'Đá', color: '#f59e0b',
     peak: 'Khỏe nhất Mid · Phụ Late · Đánh thường + Phép',
-    desc: 'Người đá khổng lồ (Tiny). Quăng đá gây choáng, bật giáp phản sát thương, nhổ cây đánh lan và hóa khổng lồ tăng % STR.',
-    innateName: 'Craggy Skin (Nội tại)',
-    innateDesc: 'Mỗi 1 STR tăng thêm 0.28% Kháng Phép (tối đa 55%) giúp Rock cực kỳ lì đòn.',
+    desc: 'Chiến binh người đá khổng lồ. Quăng đá lở gây choáng, bật giáp phản sát thương, nhổ cây đánh lan và hóa to tăng % STR.',
+    innateName: 'Craggy Skin (Nội tại — Tăng theo cấp)',
+    innateDesc: h => {
+      const lv = h ? h.lv : 1;
+      const perStr = (0.20 + 0.025 * (lv - 1)).toFixed(3);
+      const cap = Math.min(68, 38 + lv * 1.5).toFixed(0);
+      const armPer10 = (0.4 + 0.08 * (lv - 1)).toFixed(2);
+      return `Mỗi 1 STR tăng +${perStr}% Kháng Phép (tối đa ${cap}%) và mỗi 10 STR tặng +${armPer10} Giáp. Càng lên cấp càng cứng cáp.`;
+    },
     innateActive: false,
-    baseHp: 220, baseMana: 110, baseDmg: 34, baseArmor: 2, baseSpeed: 295, range: 150, bat: 1.55,
-    str: 26, agi: 11, int: 14, strG: 4.1, agiG: 1.1, intG: 1.6,
+    baseHp: 560, baseMana: 150, baseDmg: 22, baseArmor: 2.5, baseSpeed: 295, range: 150, bat: 1.55,
+    str: 28, agi: 12, int: 14, strG: 4.2, agiG: 1.2, intG: 1.6,
     skills: {
       q: { name: 'Avalanche', type: 'ground', maxLv: 4, range: 520, radius: 165, cd: [14,13,12,11], mana: [75,85,95,105], desc: 'Target vùng đất: Ném loạt đá lở gây 85/145/205/270 (+1.1×STR) sát thương phép và làm choáng 1.2/1.4/1.6/1.8s.' },
       w: { name: 'Stone Guard', type: 'self', maxLv: 4, cd: [15,14,13,12], mana: [55,60,65,70], desc: 'Bản thân: +8/13/18/24 Giáp và phản lại 28%/38%/48%/60% sát thương trong 4.5s.' },
@@ -545,28 +600,33 @@ const HERO_DEFS = {
       r: { name: 'Grow', type: 'passive', maxLv: 3, reqLv: [6,12,18], desc: 'Chiêu cuối (Nội tại): To lớn hơn mỗi cấp, thêm đá bay quanh, +16%/30%/46% STR và +30/60/95 Sát thương.' }
     },
     talents: [
-      { lv: 10, a: { text: '+12 STR', apply: h => { h.bonusStr += 12; } }, b: { text: '+25 Tốc chạy', apply: h => { h.bonusSpeed += 25; } } },
+      { lv: 10, a: { text: '+14 STR', apply: h => { h.bonusStr += 14; } }, b: { text: '+25 Tốc chạy', apply: h => { h.bonusSpeed += 25; } } },
       { lv: 12, a: { text: 'Avalanche +110 Dmg', apply: h => { h.tMod.qDmg = (h.tMod.qDmg||0) + 110; } }, b: { text: 'Stone Guard +10 Giáp', apply: h => { h.tMod.wArmor = (h.tMod.wArmor||0) + 10; } } },
-      { lv: 15, a: { text: 'Tree Grab +55 Dmg', apply: h => { h.tMod.eDmg = (h.tMod.eDmg||0) + 55; } }, b: { text: '+350 Max HP', apply: h => { h.bonusHp += 350; } } }
+      { lv: 15, a: { text: 'Tree Grab +55 Dmg', apply: h => { h.tMod.eDmg = (h.tMod.eDmg||0) + 55; } }, b: { text: '+450 Max HP', apply: h => { h.bonusHp += 450; } } }
     ]
   },
   ice: {
     id: 'ice', name: 'Ice', attr: 'INT', attrName: 'Intelligence', element: 'Băng', color: '#38bdf8',
     peak: 'Khỏe nhất Early · Phụ Mid · Chuyên Phép',
-    desc: 'Pháp sư băng giá (Crystal Maiden). Gây sát thương diện rộng, đóng băng mục tiêu, hồi mana liên tục và gọi bão tuyết hủy diệt.',
-    innateName: 'Blueheart Floe (Nội tại)',
-    innateDesc: 'Tăng +50% hiệu quả hồi Mana từ mọi nguồn và chiêu băng làm chậm sâu hơn.',
+    desc: 'Pháp sư băng giá điều khiển bão tuyết. Nổ băng diện rộng, đóng băng mục tiêu, hồi mana liên tục và gọi bão tuyết hủy diệt.',
+    innateName: 'Blueheart Floe (Nội tại — Tăng theo cấp)',
+    innateDesc: h => {
+      const lv = h ? h.lv : 1;
+      const mnPct = Math.round(35 + lv * 5);
+      const ampPct = (lv * 1.5).toFixed(1);
+      return `Tăng +${mnPct}% hiệu quả hồi Mana và +${ampPct}% Khuếch đại Sát thương Phép. Mạnh dần theo từng cấp độ.`;
+    },
     innateActive: false,
-    baseHp: 170, baseMana: 150, baseDmg: 28, baseArmor: 1, baseSpeed: 290, range: 320, bat: 1.5,
-    str: 16, agi: 14, int: 28, strG: 1.9, agiG: 1.5, intG: 3.9,
+    baseHp: 450, baseMana: 200, baseDmg: 18, baseArmor: 1.5, baseSpeed: 290, range: 320, bat: 1.5,
+    str: 18, agi: 14, int: 28, strG: 2.2, agiG: 1.5, intG: 4.0,
     skills: {
-      q: { name: 'Crystal Nova', type: 'ground', maxLv: 4, range: 620, radius: 210, cd: [10,9,8,7], mana: [85,100,115,130], desc: 'Target vùng đất: Nổ băng gây 110/175/245/320 (+1.2×INT) sát thương phép và làm chậm 35% trong 3.5s.' },
-      w: { name: 'Frostbite', type: 'unit', maxLv: 4, range: 470, cd: [9,8,7,6], mana: [75,85,95,105], desc: 'Target đơn vị địch: Đóng băng giữ chân & cấm đánh 1.6/2.0/2.4/2.8s, gây 70/95/120/150 (+0.5×INT) sát thương/giây.' },
+      q: { name: 'Crystal Nova', type: 'ground', maxLv: 4, range: 600, radius: 210, cd: [10,9,8,7], mana: [85,100,115,130], desc: 'Target vùng đất: Nổ băng gây 110/175/245/320 (+1.2×INT) sát thương phép và làm chậm 35% trong 3.5s.' },
+      w: { name: 'Frostbite', type: 'unit', maxLv: 4, range: 460, cd: [9,8,7,6], mana: [75,85,95,105], desc: 'Target đơn vị địch: Đóng băng giữ chân & cấm đánh 1.6/2.0/2.4/2.8s, gây 70/95/120/150 (+0.5×INT) sát thương/giây.' },
       e: { name: 'Arcane Aura', type: 'passive', maxLv: 4, desc: 'Nội tại: Hồi +2.5/4.5/6.5/9 Mana/s cho đồng minh xung quanh (gấp đôi cho Ice).' },
-      r: { name: 'Freezing Field', type: 'self', maxLv: 3, reqLv: [6,12,18], cd: [46,42,38], mana: [160,210,260], desc: 'Chiêu cuối: Bão tuyết 6s (bán kính 340/370/400), +12/18/25 Giáp & 25% Kháng Phép, 14/17/20 vụ nổ/s gây 125/210/315 (+0.9×INT) dmg.' }
+      r: { name: 'Freezing Field', type: 'self', maxLv: 3, reqLv: [6,12,18], cd: [46,42,38], mana: [160,210,260], desc: 'Chiêu cuối (Đứng yên Channel 6s — bị choáng sẽ mất luôn): Bão tuyết bán kính 340/370/400, +12/18/25 Giáp & 25% Kháng Phép, 14/17/20 vụ nổ/s gây 125/210/315 (+0.9×INT) dmg.' }
     },
     talents: [
-      { lv: 10, a: { text: '+18 INT', apply: h => { h.bonusInt += 18; } }, b: { text: '+220 Max HP', apply: h => { h.bonusHp += 220; } } },
+      { lv: 10, a: { text: '+18 INT', apply: h => { h.bonusInt += 18; } }, b: { text: '+300 Max HP', apply: h => { h.bonusHp += 300; } } },
       { lv: 12, a: { text: 'Crystal Nova +130 Dmg', apply: h => { h.tMod.qDmg = (h.tMod.qDmg||0) + 130; } }, b: { text: 'Frostbite +0.8s Giữ chân', apply: h => { h.tMod.wDur = (h.tMod.wDur||0) + 0.8; } } },
       { lv: 15, a: { text: 'Freezing Field +95 Dmg/nổ', apply: h => { h.tMod.rDmg = (h.tMod.rDmg||0) + 95; } }, b: { text: '-20% Hồi chiêu', apply: h => { h.cdr = (h.cdr||0) + 0.2; } } }
     ]
@@ -574,22 +634,53 @@ const HERO_DEFS = {
   shadow: {
     id: 'shadow', name: 'Shadow', attr: 'AGI', attrName: 'Agility', element: 'Bóng Tối', color: '#c084fc',
     peak: 'Khỏe nhất Late · Phụ Mid · Đánh thường cực mạnh',
-    desc: 'Ác quỷ bóng tối (Shadow Fiend). Tích linh hồn tăng sát thương cực đại, trừ giáp kẻ địch và gồng nổ sóng linh hồn làm hoảng sợ.',
-    innateName: 'Necromastery (Nội tại)',
-    innateDesc: 'Mỗi lần lasthit nhận +15 Sát thương (tối đa 20 stack = +300 dmg). Mất 5 stack khi chết.',
+    desc: 'Thực thể bóng tối thu thập linh hồn. Tích stack tăng sát thương tay cực đại, trừ giáp kẻ địch và gồng nổ sóng linh hồn làm hoảng sợ.',
+    innateName: 'Necromastery (Nội tại — Tăng theo cấp)',
+    innateDesc: h => {
+      const lv = h ? h.lv : 1;
+      const perStack = (10 + 0.75 * (lv - 1)).toFixed(1);
+      const maxS = 16 + Math.floor(lv / 2);
+      const cur = h ? h.souls : 0;
+      return `Mỗi lasthit nhận +${perStack} Sát thương (tối đa ${maxS} stack, hiện tại ${cur}/${maxS}). Mất 5 stack khi chết. Càng lên cấp mỗi stack càng mạnh.`;
+    },
     innateActive: false,
-    baseHp: 185, baseMana: 125, baseDmg: 31, baseArmor: 1.5, baseSpeed: 308, range: 450, bat: 1.38,
-    str: 18, agi: 26, int: 17, strG: 2.3, agiG: 3.9, intG: 2.0,
+    baseHp: 490, baseMana: 165, baseDmg: 20, baseArmor: 2, baseSpeed: 308, range: 400, bat: 1.38,
+    str: 20, agi: 26, int: 17, strG: 2.6, agiG: 4.0, intG: 2.0,
     skills: {
-      q: { name: 'Shadowraze', type: 'ground', maxLv: 4, range: 560, radius: 155, cd: [7,6.5,6,5.5], mana: [65,70,75,80], desc: 'Target vùng đất: Thiêu rụi mục tiêu gây 95/160/225/295 (+0.85×AGI) sát thương phép; đánh trúng liên tiếp cộng dồn +55 dmg.' },
+      q: { name: 'Shadowraze', type: 'ground', maxLv: 4, range: 540, radius: 155, cd: [7,6.5,6,5.5], mana: [65,70,75,80], desc: 'Target vùng đất: Thiêu rụi mục tiêu gây 95/160/225/295 (+0.85×AGI) sát thương phép; đánh trúng liên tiếp cộng dồn +55 dmg.' },
       w: { name: 'Shadow Frenzy', type: 'self', maxLv: 4, cd: [14,13,12,11], mana: [50,55,60,65], desc: 'Bản thân: +45/70/95/125 Attack Speed và +18%/24%/30%/36% Tốc chạy trong 5s.' },
       e: { name: 'Dark Presence', type: 'passive', maxLv: 4, desc: 'Nội tại (Aura 540): Trừ 3/5/7/9 Giáp và tăng 10%/16%/22%/28% sát thương phép mà kẻ địch xung quanh phải chịu.' },
-      r: { name: 'Requiem of Souls', type: 'self', maxLv: 3, reqLv: [6,12,18], cd: [50,45,40], mana: [150,185,220], desc: 'Chiêu cuối: Gồng 1.5s rồi nổ sóng linh hồn bán kính 430, gây 180/290/420 (+16×Stack) dmg phép và làm kẻ địch Hoảng Sợ 1.8/2.2/2.6s.' }
+      r: { name: 'Requiem of Souls', type: 'self', maxLv: 3, reqLv: [6,12,18], cd: [50,45,40], mana: [150,185,220], desc: 'Chiêu cuối (Đứng yên Channel 1.5s — bị choáng sẽ mất luôn): Nổ sóng linh hồn bán kính 430, gây 180/290/420 (+16×Stack) dmg phép và Hoảng Sợ 1.8/2.2/2.6s.' }
     },
     talents: [
       { lv: 10, a: { text: '+16 AGI', apply: h => { h.bonusAgi += 16; } }, b: { text: '+30 Tốc đánh', apply: h => { h.bonusAs += 30; } } },
       { lv: 12, a: { text: 'Shadowraze +110 Dmg', apply: h => { h.tMod.qDmg = (h.tMod.qDmg||0) + 110; } }, b: { text: 'Dark Presence -4 Giáp', apply: h => { h.tMod.eArm = (h.tMod.eArm||0) + 4; } } },
       { lv: 15, a: { text: '+45 Sát thương tay', apply: h => { h.bonusDmg += 45; } }, b: { text: '+22% Hút máu đánh thường', apply: h => { h.lifesteal = (h.lifesteal||0) + 0.22; } } }
+    ]
+  },
+  venom: {
+    id: 'venom', name: 'Venom', attr: 'INT', attrName: 'Intelligence', element: 'Độc Tố', color: '#84cc16',
+    peak: 'Khỏe nhất Early · Phụ Mid · Chuyên Phép & Cấu Rỉa DPS',
+    desc: 'Sinh vật độc tố nguy hiểm. Phun độc làm chậm và giảm sát thương địch, cắn độc lấy tầm nhìn chuẩn, dựng cọc rắn độc và gieo dịch bệnh lan rộng.',
+    innateName: 'Venomous Touch (Nội tại — Tăng theo cấp)',
+    innateDesc: h => {
+      const lv = h ? h.lv : 1;
+      const pct = 30 + (lv - 1);
+      return `Mỗi đòn đánh thường, chiêu thức hoặc phát bắn từ Plague Ward gây DPS phép 5s = ${pct}% sát thương đánh thường (+1%/cấp), làm chậm và cộng dồn tối đa 5 stack.`;
+    },
+    innateActive: false,
+    baseHp: 480, baseMana: 195, baseDmg: 19, baseArmor: 2, baseSpeed: 292, range: 370, bat: 1.48,
+    str: 20, agi: 16, int: 27, strG: 2.5, agiG: 1.8, intG: 3.8,
+    skills: {
+      q: { name: 'Venomous Gale', type: 'ground', maxLv: 4, range: 600, radius: 155, cd: [13,12,11,10], mana: [80,90,100,110], desc: 'Target vùng đất: Phun sóng độc làm chậm 35%/40%/45%/50%, gây DPS 6s và giảm 18%/24%/30%/36% mọi sát thương mục tiêu gây ra.' },
+      w: { name: 'Snakebite', type: 'unit', maxLv: 4, range: 460, cd: [10,9,8,7], mana: [70,80,90,100], desc: 'Target đơn vị địch: Cắn độc gây 45/75/105/140 (+0.55×INT) DPS trong 6s và cho True Sight (nhìn rõ mục tiêu) suốt thời gian tác dụng.' },
+      e: { name: 'Plague Ward', type: 'ground', maxLv: 4, range: 520, radius: 42, cd: [5,5,5,5], mana: [30,30,30,30], desc: 'Target vị trí đất: Dựng cọc rắn độc tồn tại 25s (CD 5s), tự bắn gây sát thương riêng và kích hoạt cả Nội tại của Venom mỗi lần bắn.' },
+      r: { name: 'Noxious Plague', type: 'unit', maxLv: 3, reqLv: [6,12,18], range: 500, cd: [44,38,32], mana: [150,195,240], desc: 'Chiêu cuối (Target địch): Gây dịch độc 5.5s lên mục tiêu đầu tiên VÀ lan hiệu ứng (Nội tại, sát thương R, cùng Q/W nếu đang dính) ra xung quanh.' }
+    },
+    talents: [
+      { lv: 10, a: { text: '-3.5s CD Venomous Gale', apply: h => { h.tMod.qCd = (h.tMod.qCd||0) + 3.5; } }, b: { text: '+16 INT', apply: h => { h.bonusInt += 16; } } },
+      { lv: 12, a: { text: 'Q trúng mỗi tướng tạo 2 Plague Ward', apply: h => { h.tMod.qWards = true; } }, b: { text: '-2s CD Plague Ward (5s → 3s)', apply: h => { h.tMod.eCd = (h.tMod.eCd||0) + 2; } } },
+      { lv: 15, a: { text: '-14s CD Noxious Plague', apply: h => { h.tMod.rCd = (h.tMod.rCd||0) + 14; } }, b: { text: '×2 Dam & ×2 Máu Plague Ward', apply: h => { h.tMod.ward2x = true; } } }
     ]
   }
 };
@@ -608,7 +699,6 @@ function makeSeededRand(seed) {
 function buildWaterways() {
   rivers = [];
   lakes = [];
-  // Main winding S-curve river perpendicular to diagonal lane (runs top-left to bottom-right)
   const mainPts = [];
   for (let i = 0; i <= 36; i++) {
     const t = i / 36;
@@ -618,7 +708,6 @@ function buildWaterways() {
   }
   rivers.push({ pts: mainPts, width: 120, main: true });
 
-  // 4 winding tributary streams branching into both jungles
   const streamSpecs = [
     { sx: 950, sy: 1050, ex: 320, ey: 1850, amp: 90, freq: 2.6, w: 56 },
     { sx: 1680, sy: 1620, ex: 2450, ey: 520, amp: 85, freq: 2.8, w: 52 },
@@ -638,7 +727,6 @@ function buildWaterways() {
     rivers.push({ pts, width: sp.w, main: false });
   }
 
-  // 6 irregular organic lakes (non-circular polygons)
   const lakeSeeds = [
     { x: 640, y: 1240, rx: 140, ry: 95, seed: 11 },
     { x: 1380, y: 660, rx: 130, ry: 90, seed: 23 },
@@ -685,31 +773,26 @@ function pointInWater(x, y, pad = 0) {
 }
 
 function buildStructuresLayout() {
-  // 3 Towers + Ancient per side along diagonal lane
-  // Radiant at bottom-left (t=0.05..0.38), Dire at top-right (t=0.62..0.95)
   return [
-    { side: 'rad', tier: 0, isAncient: true, ...lanePt(0.03), hp: 3600, r: 54 },
-    { side: 'rad', tier: 3, ...lanePt(0.14), hp: 2000, r: 34 },
-    { side: 'rad', tier: 2, ...lanePt(0.26), hp: 1650, r: 32 },
-    { side: 'rad', tier: 1, ...lanePt(0.39), hp: 1350, r: 30 },
-    { side: 'dire', tier: 1, ...lanePt(0.61), hp: 1350, r: 30 },
-    { side: 'dire', tier: 2, ...lanePt(0.74), hp: 1650, r: 32 },
-    { side: 'dire', tier: 3, ...lanePt(0.86), hp: 2000, r: 34 },
-    { side: 'dire', tier: 0, isAncient: true, ...lanePt(0.97), hp: 3600, r: 54 }
+    { side: 'rad', tier: 0, isAncient: true, ...lanePt(0.03), hp: 3800, r: 54 },
+    { side: 'rad', tier: 3, ...lanePt(0.14), hp: 2200, r: 34 },
+    { side: 'rad', tier: 2, ...lanePt(0.26), hp: 1800, r: 32 },
+    { side: 'rad', tier: 1, ...lanePt(0.39), hp: 1500, r: 30 },
+    { side: 'dire', tier: 1, ...lanePt(0.61), hp: 1500, r: 30 },
+    { side: 'dire', tier: 2, ...lanePt(0.74), hp: 1800, r: 32 },
+    { side: 'dire', tier: 3, ...lanePt(0.86), hp: 2200, r: 34 },
+    { side: 'dire', tier: 0, isAncient: true, ...lanePt(0.97), hp: 3800, r: 54 }
   ];
 }
 
 function buildJungleCamps(structList) {
-  // 12 camps (6 top-left jungle, 6 bottom-right jungle), guaranteed >= 1200 away from ALL towers & ancients
   const candidates = [
-    // Top-left jungle (x + y < WORLD - 1100)
     { x: 460, y: 760, tier: 'small', name: 'Bãi Sói Nhỏ' },
     { x: 860, y: 420, tier: 'medium', name: 'Bãi Satyr' },
     { x: 1120, y: 980, tier: 'small', name: 'Bãi Yêu Tinh' },
     { x: 1680, y: 460, tier: 'large', name: 'Bãi Centaur' },
     { x: 440, y: 1680, tier: 'large', name: 'Bãi Ursa' },
     { x: 1960, y: 740, tier: 'ancient', name: 'Bãi Rồng Cổ Đại' },
-    // Bottom-right jungle (x + y > WORLD + 1100)
     { x: 3740, y: 3440, tier: 'small', name: 'Bãi Sói Nhỏ' },
     { x: 3340, y: 3780, tier: 'medium', name: 'Bãi Satyr' },
     { x: 3080, y: 3220, tier: 'small', name: 'Bãi Yêu Tinh' },
@@ -720,7 +803,6 @@ function buildJungleCamps(structList) {
   camps = [];
   for (let i = 0; i < candidates.length; i++) {
     let { x, y, tier, name } = candidates[i];
-    // Ensure distance >= 1200 from every tower/ancient
     for (let iter = 0; iter < 12; iter++) {
       let ok = true;
       for (const st of structList) {
@@ -742,27 +824,20 @@ function buildForestAndRocks(structList) {
   trees = [];
   rocks = [];
   const r = makeSeededRand(20261229);
-  const MIN_GAP = 72; // guaranteed walkable corridor between obstacles
+  const MIN_GAP = 72;
 
   function canPlace(x, y, rad) {
     if (x < 160 || x > WORLD - 160 || y < 160 || y > WORLD - 160) return false;
-    // Keep diagonal lane clear
     if (distToLane(x, y) < 255 + rad) return false;
-    // Keep bases clear
     if (dist(x, y, 260, WORLD - 260) < 420 || dist(x, y, WORLD - 260, 260) < 420) return false;
-    // Keep towers clear
     for (const st of structList) if (dist(x, y, st.x, st.y) < 170 + rad) return false;
-    // Keep jungle camp clearings open
     for (const cp of camps) if (dist(x, y, cp.x, cp.y) < 155 + rad) return false;
-    // Keep water clear
     if (pointInWater(x, y, rad + 16)) return false;
-    // Keep walkable gaps between obstacles
     for (const t of trees) if (dist(x, y, t.x, t.y) < t.r + rad + MIN_GAP) return false;
     for (const rk of rocks) if (dist(x, y, rk.x, rk.y) < rk.r + rad + MIN_GAP) return false;
     return true;
   }
 
-  // Place trees along lane edges (handy for Rock's Tree Grab) & across both jungles
   for (let i = 0; i < 650 && trees.length < 135; i++) {
     const x = rand(180, WORLD - 180);
     const y = rand(180, WORLD - 180);
@@ -771,7 +846,6 @@ function buildForestAndRocks(structList) {
       trees.push({ id: trees.length, x, y, r: rad, alive: true, respawnT: 0, shade: r() });
     }
   }
-  // Place solid rocks/boulders
   for (let i = 0; i < 320 && rocks.length < 52; i++) {
     const x = rand(200, WORLD - 200);
     const y = rand(200, WORLD - 200);
@@ -804,11 +878,16 @@ let mmDragging = false;
 
 // Input & Targeting
 const keys = {};
-const mouse = { x: 0, y: 0, wx: 0, wy: 0, down: false };
-let targetingSkill = null; // null or 'q'|'w'|'e'|'r'
+const mouse = { x: 0, y: 0, wx: 0, wy: 0 };
+let targetingSkill = null; // PC keyboard / tap click-to-cast mode
 let showExpRange = false;
 let attackHold = { active: false, ptrId: null, sx: 0, sy: 0, cx: 0, cy: 0, moved: false };
 let moveStick = { active: false, ptrId: null, ox: 0, oy: 0, x: 0, y: 0 };
+let skillHold = {
+  active: false, key: null, ptrId: null, ptrType: 'mouse',
+  ox: 0, oy: 0, knobX: 0, knobY: 0, moved: false, startTs: 0,
+  overCancel: false, aimWx: 0, aimWy: 0, aimTarget: null, aimTree: null
+};
 
 // Settings
 let showSkillIcons = true;
@@ -825,12 +904,11 @@ function createHero(defId, side, isPlayer) {
     lv: 1, xp: 0, xpNext: 120, skillPts: 1,
     skLv: { q: 0, w: 0, e: 0, r: 0 },
     cd: { q: 0, w: 0, e: 0, r: 0, d: 0 },
-    talentChoice: {}, // lv10/12/15 -> 'a'|'b', lv16/18/20 -> true
+    talentChoice: {},
     tMod: {},
     bonusStr: 0, bonusAgi: 0, bonusInt: 0, bonusHp: 0, bonusDmg: 0, bonusSpeed: 0, bonusAs: 0,
-    lifesteal: 0, cdr: 0,
-    souls: 0, // Shadow innate stacks
-    // Buffs & debuffs
+    lifesteal: 0, cdr: 0, spellAmp: 0,
+    souls: 0,
     stoneGuardT: 0, stoneArmor: 0, stoneReflect: 0,
     treeT: 0, treeDmg: 0,
     frenzyT: 0, frenzyAs: 0, frenzyMs: 0,
@@ -838,7 +916,6 @@ function createHero(defId, side, isPlayer) {
     requiemT: 0, requiemLv: 0,
     stunT: 0, rootT: 0, slowT: 0, slowAmt: 0, fearT: 0, fearX: 0, fearY: 0,
     razeStacks: 0, razeStackT: 0,
-    // Combat state
     atkCd: 0, target: null, moveTarget: null,
     dead: false, respawnT: 0, flash: 0,
     hp: 100, maxHp: 100, mana: 100, maxMana: 100
@@ -851,6 +928,14 @@ function xpNeededFor(lv) {
   return Math.round(120 + (lv - 1) * 85 + (lv - 1) * (lv - 1) * 14);
 }
 
+function shadowMaxSouls(h) {
+  return 16 + Math.floor(h.lv / 2);
+}
+
+function shadowSoulDmg(h) {
+  return 10 + 0.75 * (h.lv - 1);
+}
+
 function recalcHero(h, fill) {
   const d = h.def;
   const lvM = h.lv - 1;
@@ -858,7 +943,6 @@ function recalcHero(h, fill) {
   let agi = d.agi + d.agiG * lvM + h.bonusAgi;
   let intel = d.int + d.intG * lvM + h.bonusInt;
 
-  // Rock R: Grow increases % STR & model radius
   if (h.heroId === 'rock' && h.skLv.r > 0) {
     const pct = [0, 0.16, 0.30, 0.46][h.skLv.r];
     str *= (1 + pct);
@@ -869,10 +953,11 @@ function recalcHero(h, fill) {
 
   h.str = str; h.agi = agi; h.int = intel;
 
-  // Exact requested formulas:
+  // Formulas:
   // 1 STR = 5 Max HP, 0.1 HP regen
   // 1 AGI = 1 Attack Speed, 0.1 Armor
   // 1 INT = 2 Max Mana, 0.1 Mana regen
+  // 1 Primary Stat = +1 Base Damage
   const newMaxHp = Math.round(d.baseHp + str * 5 + h.bonusHp);
   const newMaxMana = Math.round(d.baseMana + intel * 2);
   if (fill) {
@@ -885,28 +970,46 @@ function recalcHero(h, fill) {
     h.maxMana = newMaxMana; h.mana = Math.min(newMaxMana, mnR * newMaxMana);
   }
 
-  h.hpRegen = 0.8 + str * 0.1;
-  h.manaRegen = 0.6 + intel * 0.1;
-  // Ice E: Arcane Aura (doubled for Ice) + Innate Blueheart Floe (+50%)
+  h.hpRegen = 1.0 + str * 0.1;
+  h.manaRegen = 0.7 + intel * 0.1;
+  h.spellAmp = 0;
+
+  // Scaling Innate: Ice (Blueheart Floe) -> +(35 + 5*lv)% mana regen & +(1.5*lv)% Spell Amp
   if (h.heroId === 'ice') {
     const aura = h.skLv.e > 0 ? [0, 2.5, 4.5, 6.5, 9][h.skLv.e] * 2 : 0;
-    h.manaRegen = (h.manaRegen + aura) * 1.5;
+    const floeMult = 1 + (0.35 + 0.05 * h.lv);
+    h.manaRegen = (h.manaRegen + aura) * floeMult;
+    h.spellAmp = 0.015 * h.lv;
   }
 
+  // Exact 1 Primary Stat = +1 Base Damage
   const primaryStat = d.attr === 'STR' ? str : d.attr === 'AGI' ? agi : intel;
-  let dmg = d.baseDmg + primaryStat * 1.05 + h.bonusDmg;
+  h.baseAttackDmg = Math.round(d.baseDmg + primaryStat * 1.0);
+  let dmg = h.baseAttackDmg + h.bonusDmg;
   if (h.heroId === 'rock' && h.skLv.r > 0) dmg += [0, 30, 60, 95][h.skLv.r];
   if (h.heroId === 'rock' && h.treeT > 0) dmg += h.treeDmg;
-  if (h.heroId === 'shadow') dmg += h.souls * 15;
+  // Scaling Innate: Shadow (Necromastery) -> +(10 + 0.75*(lv-1)) per stack, max 16 + floor(lv/2)
+  if (h.heroId === 'shadow') {
+    h.souls = Math.min(h.souls, shadowMaxSouls(h));
+    dmg += h.souls * shadowSoulDmg(h);
+  }
   h.dmg = Math.round(dmg);
 
   let armor = d.baseArmor + agi * 0.1;
+  // Scaling Innate: Rock (Craggy Skin) -> bonus armor & magic res scaling with level & STR
+  if (h.heroId === 'rock') {
+    armor += (str / 10) * (0.4 + 0.08 * (h.lv - 1));
+  }
   if (h.stoneGuardT > 0) armor += h.stoneArmor;
   if (h.freezeFieldT > 0) armor += [0, 12, 18, 25][h.freezeFieldLv];
   h.armor = armor;
 
   let mres = 0.15;
-  if (h.heroId === 'rock') mres = Math.min(0.55, 0.15 + str * 0.0028);
+  if (h.heroId === 'rock') {
+    const perStr = (0.20 + 0.025 * (h.lv - 1)) / 100;
+    const cap = Math.min(0.68, 0.38 + h.lv * 0.015);
+    mres = Math.min(cap, 0.15 + str * perStr);
+  }
   if (h.freezeFieldT > 0) mres = Math.min(0.75, mres + 0.25);
   h.magicRes = mres;
 
@@ -920,7 +1023,9 @@ function recalcHero(h, fill) {
   if (h.freezeFieldT > 0) spd *= 0.70;
   if (h.slowT > 0) spd *= (1 - h.slowAmt);
   h.speed = spd;
-  h.range = d.range;
+
+  // Enforce strict invariant: no hero attack range exceeds TOWER_RANGE
+  h.range = Math.min(d.range, TOWER_RANGE - 40);
 }
 
 function canUpgradeSkill(h, key) {
@@ -929,7 +1034,6 @@ function canUpgradeSkill(h, key) {
   const cur = h.skLv[key];
   if (cur >= sk.maxLv) return false;
   if (key === 'r' && h.lv < sk.reqLv[cur]) return false;
-  // Normal skill cap scaling like Dota (maxLv 4)
   if (key !== 'r' && cur >= Math.ceil(h.lv / 2)) return false;
   return true;
 }
@@ -954,9 +1058,8 @@ function grantExp(hero, amount) {
     hero.xpNext = xpNeededFor(hero.lv);
     hero.skillPts++;
     recalcHero(hero, false);
-    hero.hp = Math.min(hero.maxHp, hero.hp + 45);
-    hero.mana = Math.min(hero.maxMana, hero.mana + 30);
-    // Golden level-up pillar of light (no damage, no pause!)
+    hero.hp = Math.min(hero.maxHp, hero.hp + 60);
+    hero.mana = Math.min(hero.maxMana, hero.mana + 35);
     effects.push({ kind: 'lvlPillar', x: hero.x, y: hero.y, owner: hero, t: 1.25, max: 1.25 });
     addFloat(hero.x, hero.y - hero.r - 28, `LEVEL ${hero.lv}!`, '#facc15');
     if (hero === player) {
@@ -969,7 +1072,6 @@ function grantExp(hero, amount) {
 
 // ===== Lane Creeps & Neutral Jungle Creeps =====
 function createLaneCreep(kind, side, tierUpgrade) {
-  // tierUpgrade: 0 normal, 1 super (T2 down), 2 mega (T3 down)
   const sp = side === 'rad' ? lanePt(0.08) : lanePt(0.92);
   const multHp = tierUpgrade === 2 ? 2.15 : tierUpgrade === 1 ? 1.5 : 1;
   const multDmg = tierUpgrade === 2 ? 1.85 : tierUpgrade === 1 ? 1.38 : 1;
@@ -1003,8 +1105,6 @@ function spawnWave() {
   const radUp = radT3Down ? 2 : radT2Down ? 1 : 0;
   const direUp = direT3Down ? 2 : direT2Down ? 1 : 0;
 
-  // Exact wave schedule requested:
-  // Sword: 1,2,3,4... | Archer: 2,4,6... | Mage: 3,6,9... | Lancer: 5,10,15... -> Wave 30,60,90 has ALL 4!
   const list = ['sword', 'sword'];
   if (waveNum % 2 === 0) list.push('archer');
   if (waveNum % 3 === 0) list.push('mage');
@@ -1046,7 +1146,6 @@ function spawnCampCreeps(camp) {
 // ===== Damage & Combat =====
 function getEffectiveArmor(u) {
   let arm = u.armor || 0;
-  // Lancer banner aura (+4 armor to allies in 320)
   if (u.side === 'rad' || u.side === 'dire') {
     for (const o of units) {
       if (!o.dead && o.side === u.side && o.kind === 'lancer' && dist2(u.x, u.y, o.x, o.y) < 320 * 320) {
@@ -1054,7 +1153,6 @@ function getEffectiveArmor(u) {
       }
     }
   }
-  // Shadow E aura (-armor to enemies in 540)
   for (const o of units) {
     if (!o.dead && o.isHero && o.heroId === 'shadow' && o.skLv.e > 0 && o.side !== u.side && dist2(u.x, u.y, o.x, o.y) < 540 * 540) {
       arm -= ([0, 3, 5, 7, 9][o.skLv.e] + (o.tMod.eArm || 0));
@@ -1082,23 +1180,114 @@ function isStructureVulnerable(st) {
   return true;
 }
 
+
+function applyVenomInnate(target, venomHero) {
+  if (!target || target.dead || target.isStructure || !venomHero || venomHero.heroId !== 'venom') return;
+  const pct = 0.30 + 0.01 * (venomHero.lv - 1);
+  const dpsPerStack = Math.max(4, venomHero.dmg * pct);
+  const prev = (target.venomInnate && target.venomInnate.t > 0) ? target.venomInnate.stacks : 0;
+  const stacks = Math.min(5, prev + 1);
+  target.venomInnate = {
+    stacks,
+    t: 5.0,
+    tick: target.venomInnate ? Math.min(target.venomInnate.tick, 0.25) : 0.25,
+    dpsPerStack,
+    src: venomHero
+  };
+  const slowFromInnate = Math.min(0.38, 0.08 + stacks * 0.06);
+  target.slowT = Math.max(target.slowT || 0, 5.0);
+  target.slowAmt = Math.max(target.slowAmt || 0, slowFromInnate);
+}
+
+function spawnPlagueWard(owner, wx, wy, forcedLv) {
+  if (!owner) return null;
+  const lv = Math.max(1, forcedLv || owner.skLv.e || 1);
+  const mult = owner.tMod.ward2x ? 2 : 1;
+  const hp = [0, 220, 340, 480, 640][lv] * mult;
+  const dmg = [0, 28, 46, 66, 90][lv] * mult;
+  const myWards = units.filter(u => !u.dead && u.isWard && u.owner === owner);
+  if (myWards.length >= 10) {
+    myWards[0].dead = true;
+    myWards[0].hp = 0;
+  }
+  const w = {
+    uid: nextUid++, isWard: true, owner, side: owner.side,
+    x: clamp(wx, 60, WORLD - 60), y: clamp(wy, 60, WORLD - 60),
+    r: 14, hp, maxHp: hp, dmg, armor: 2, magicRes: 0.2,
+    range: 360, speed: 0, atkInterval: 1.15, atkCd: 0.25,
+    life: 25.0, maxLife: 25.0, xpValue: 15,
+    facing: owner.facing,
+    stunT: 0, rootT: 0, slowT: 0, slowAmt: 0, fearT: 0, fearX: 0, fearY: 0,
+    razeStacks: 0, razeStackT: 0, flash: 0, dead: false
+  };
+  resolveSolidObstacles(w);
+  units.push(w);
+  effects.push({ kind: 'ring', x: w.x, y: w.y, r: 34, col: '#84cc16', t: 0.35, max: 0.35 });
+  return w;
+}
+
+function spreadNoxiousFrom(hostUnit, np) {
+  if (!hostUnit || hostUnit.dead || !np || !np.src) return;
+  const src = np.src;
+  effects.push({ kind: 'plaguePulse', x: hostUnit.x, y: hostUnit.y, r: np.rad, t: 0.45, max: 0.45 });
+  for (const o of units) {
+    if (o === hostUnit || o.dead || o.side === src.side) continue;
+    if (dist(o.x, o.y, hostUnit.x, hostUnit.y) <= np.rad + o.r) {
+      // 1. Spread Innate
+      applyVenomInnate(o, src);
+      // 2. Spread Noxious Plague DPS
+      o.noxiousSpread = {
+        t: 1.2,
+        tick: o.noxiousSpread ? Math.min(o.noxiousSpread.tick, 0.25) : 0.25,
+        dps: np.dps,
+        src
+      };
+      // 3. Spread Q (Venomous Gale) if active on primary target
+      if (hostUnit.galeDebuff && hostUnit.galeDebuff.t > 0) {
+        const g = hostUnit.galeDebuff;
+        o.galeDebuff = {
+          t: Math.max(o.galeDebuff ? o.galeDebuff.t : 0, Math.min(g.t, 3.0)),
+          tick: o.galeDebuff ? Math.min(o.galeDebuff.tick, 0.25) : 0.25,
+          dps: g.dps, dmgRed: g.dmgRed, slow: g.slow, src: g.src
+        };
+        o.slowT = Math.max(o.slowT || 0, Math.min(g.t, 3.0));
+        o.slowAmt = Math.max(o.slowAmt || 0, g.slow);
+      }
+      // 4. Spread W (Snakebite + True Sight) if active on primary target
+      if (hostUnit.snakebite && hostUnit.snakebite.t > 0) {
+        const sb = hostUnit.snakebite;
+        o.snakebite = {
+          t: Math.max(o.snakebite ? o.snakebite.t : 0, Math.min(sb.t, 3.0)),
+          tick: o.snakebite ? Math.min(o.snakebite.tick, 0.25) : 0.25,
+          dps: sb.dps, src: sb.src
+        };
+        o.trueSightT = Math.max(o.trueSightT || 0, Math.min(sb.t, 3.0));
+      }
+    }
+  }
+}
+
 function applyDamage(target, rawDmg, type, source, isReflect) {
   if (!target || target.dead) return 0;
   if (target.isStructure && !isStructureVulnerable(target)) return 0;
 
   let dmg = rawDmg;
+  // Venom Q (Venomous Gale) reduces ALL outgoing damage dealt by the afflicted source
+  if (source && source.galeDebuff && source.galeDebuff.t > 0) {
+    dmg *= (1 - source.galeDebuff.dmgRed);
+  }
   if (type === 'phys') {
     const arm = getEffectiveArmor(target);
     const mult = arm >= 0 ? 1 - (0.055 * arm) / (1 + 0.055 * arm) : 1 + Math.min(0.65, -0.05 * arm);
     dmg *= mult;
   } else if (type === 'magic') {
-    dmg *= (1 - (target.magicRes || 0)) * getMagicAmp(target);
+    const srcAmp = (source && source.isHero && source.spellAmp) ? (1 + source.spellAmp) : 1;
+    dmg *= srcAmp * (1 - (target.magicRes || 0)) * getMagicAmp(target);
   }
   dmg = Math.max(1, dmg);
   target.hp -= dmg;
   target.flash = 0.12;
 
-  // Neutral aggro & pause return healing
   if (target.isNeutral && source && !source.isNeutral) {
     const camp = camps[target.campId];
     if (camp) {
@@ -1108,19 +1297,17 @@ function applyDamage(target, rawDmg, type, source, isReflect) {
     }
   }
 
-  // Rock W Stone Guard reflect
   if (!isReflect && target.isHero && target.stoneGuardT > 0 && source && !source.dead && !source.isStructure) {
     const refl = dmg * target.stoneReflect;
     applyDamage(source, refl, 'magic', target, true);
     effects.push({ kind: 'ring', x: target.x, y: target.y, r: target.r + 18, col: '#fbbf24', t: 0.2, max: 0.2 });
   }
 
-  // Lifesteal
   if (type === 'phys' && source && source.isHero && source.lifesteal > 0 && !target.isStructure) {
     source.hp = Math.min(source.maxHp, source.hp + dmg * source.lifesteal);
   }
 
-  if (source === player || target === player) {
+  if (source === player || target === player || (source && source.owner === player)) {
     addFloat(target.x + rand(-8, 8), target.y - target.r - 4, `${Math.round(dmg)}`, type === 'magic' ? '#38bdf8' : '#ffffff');
   }
 
@@ -1153,7 +1340,6 @@ function handleDeath(u, killer) {
     return;
   }
 
-  // Hero death explosion
   if (u.isHero) {
     SFX.die();
     for (let i = 0; i < 42; i++) {
@@ -1170,53 +1356,57 @@ function handleDeath(u, killer) {
     return;
   }
 
-  // Creep / Neutral death
   for (let i = 0; i < 10; i++) {
     const a = rand(0, TAU), sp = rand(30, 120);
     effects.push({ kind: 'part', x: u.x, y: u.y, vx: Math.cos(a)*sp, vy: Math.sin(a)*sp, r: rand(2, 4.5), col: u.isNeutral ? u.col : (u.side === 'rad' ? '#4ade80' : '#f87171'), t: 0.42, max: 0.42 });
   }
 
-  // Shadow lasthit innate (+15 dmg, max 20)
   if (killer && killer.isHero && killer.heroId === 'shadow') {
-    if (killer.souls < 20) {
+    const cap = shadowMaxSouls(killer);
+    if (killer.souls < cap) {
       killer.souls++;
       recalcHero(killer, false);
-      if (killer === player) addFloat(killer.x, killer.y - 34, `Soul ${killer.souls}/20`, '#c084fc');
+      if (killer === player) addFloat(killer.x, killer.y - 34, `Soul ${killer.souls}/${cap}`, '#c084fc');
     }
   }
 
-  // Distribute EXP to heroes in EXP_RANGE
+  const realKiller = (killer && killer.isWard && killer.owner) ? killer.owner : killer;
   const xpAmt = u.xpValue || 40;
   for (const h of [player, enemyHero]) {
     if (!h || h.dead) continue;
     if (u.side !== h.side && dist2(h.x, h.y, u.x, u.y) <= EXP_RANGE * EXP_RANGE) {
-      const bonus = (killer === h && u.isNeutral) ? 1.25 : 1.0;
+      const bonus = (realKiller === h && u.isNeutral) ? 1.25 : 1.0;
       grantExp(h, xpAmt * bonus);
     }
   }
 }
 
-// ===== Skill Casting =====
+// ===== Skill Casting & Compact Hold-Aim System =====
+function canCastSkillNow(h, key, silent) {
+  if (!h || h.dead) return false;
+  if (h.freezeFieldT > 0 || h.requiemT > 0) { if (!silent) showToast('Đang vận chiêu cuối!'); return false; }
+  if (key === 'd') {
+    if (!silent) showToast(h.def.innateActive ? 'Innate Active đã kích hoạt!' : `${h.def.innateName}: Nội tại bị động`);
+    return false;
+  }
+  const sk = h.def.skills[key];
+  const lv = h.skLv[key];
+  if (lv <= 0) { if (!silent) showToast(`Chưa nâng chiêu ${key.toUpperCase()}!`); return false; }
+  if (sk.type === 'passive') { if (!silent) showToast(`${sk.name} là chiêu Nội tại!`); return false; }
+  if (h.cd[key] > 0) { if (!silent) showToast(`${sk.name} đang hồi (${h.cd[key].toFixed(1)}s)`); return false; }
+  const manaCost = sk.mana ? sk.mana[lv - 1] : 0;
+  if (h.mana < manaCost) { if (!silent) showToast('Không đủ Mana!'); return false; }
+  return true;
+}
+
 function trySkillPress(key) {
   if (!player || player.dead || paused || layoutEditing || gameOver) return;
-  if (key === 'd') {
-    if (player.def.innateActive) showToast('Innate Active đã kích hoạt!');
-    else showToast(`${player.def.innateName}: Nội tại bị động`);
-    return;
-  }
+  if (!canCastSkillNow(player, key, false)) return;
   const sk = player.def.skills[key];
-  const lv = player.skLv[key];
-  if (lv <= 0) { showToast(`Chưa nâng chiêu ${key.toUpperCase()}!`); return; }
-  if (sk.type === 'passive') { showToast(`${sk.name} là chiêu Nội tại!`); return; }
-  if (player.cd[key] > 0) { showToast(`${sk.name} đang hồi (${player.cd[key].toFixed(1)}s)`); return; }
-  const manaCost = sk.mana ? sk.mana[lv - 1] : 0;
-  if (player.mana < manaCost) { showToast('Không đủ Mana!'); return; }
-
   if (sk.type === 'self') {
     targetingSkill = null;
-    executeSkill(player, key, player.x, player.y, null);
+    executeSkill(player, key, player.x, player.y, null, null);
   } else {
-    // Enter targeting mode!
     if (targetingSkill === key) { targetingSkill = null; updateTargetHint(); return; }
     targetingSkill = key;
     updateTargetHint();
@@ -1225,34 +1415,182 @@ function trySkillPress(key) {
 
 function updateTargetHint() {
   const el = $('targetHint');
-  if (!targetingSkill || !player) {
-    el.classList.add('hidden');
-  } else {
+  if (skillHold.active && player) {
+    const sk = player.def.skills[skillHold.key];
+    el.textContent = skillHold.overCancel
+      ? 'THẢ RA ĐỂ HỦY CHIÊU'
+      : `[${skillHold.key.toUpperCase()}] ${sk.name}: Giữ kéo nhẹ trong vòng ngắm · Kéo vào ✕ HỦY để hủy`;
+    el.classList.remove('hidden');
+  } else if (targetingSkill && player) {
     const sk = player.def.skills[targetingSkill];
     const modeTxt = sk.type === 'tree' ? 'Chọn 1 CÂY' : sk.type === 'unit' ? 'Chọn 1 MỤC TIÊU ĐỊCH' : 'Chọn VỊ TRÍ ĐẤT';
-    el.textContent = `[${targetingSkill.toUpperCase()}] ${sk.name}: ${modeTxt} (Click trái / Chạm · Chuột phải / Esc để hủy)`;
+    el.textContent = `[${targetingSkill.toUpperCase()}] ${sk.name}: ${modeTxt} (Click trái · Chuột phải / Esc để hủy)`;
     el.classList.remove('hidden');
+  } else {
+    el.classList.add('hidden');
   }
   for (const k of ['q','w','e','r']) {
     const b = $('btn' + k.toUpperCase());
-    if (b) b.classList.toggle('targeting', targetingSkill === k);
+    if (b) b.classList.toggle('targeting', targetingSkill === k || (skillHold.active && skillHold.key === k));
   }
 }
 
-function executeSkill(h, key, wx, wy, targetUnit) {
+function resolveAimSnap(h, sk, wx, wy) {
+  let aimTarget = null, aimTree = null;
+  if (sk.type === 'unit') {
+    let bd = 140;
+    for (const u of units) {
+      if (u.dead || u.side === h.side) continue;
+      if (dist(h.x, h.y, u.x, u.y) > sk.range + 45) continue;
+      const d = dist(wx, wy, u.x, u.y);
+      if (d < bd) { bd = d; aimTarget = u; }
+    }
+  } else if (sk.type === 'tree') {
+    let bd = 125;
+    for (const tr of trees) {
+      if (!tr.alive) continue;
+      if (dist(h.x, h.y, tr.x, tr.y) > sk.range + 45) continue;
+      const d = dist(wx, wy, tr.x, tr.y);
+      if (d < bd) { bd = d; aimTree = tr; }
+    }
+  }
+  return { aimTarget, aimTree };
+}
+
+function beginSkillHold(key, e, btnEl) {
+  if (!running || paused || layoutEditing || gameOver || !player || player.dead) return;
+  if (!canCastSkillNow(player, key, false)) return;
+  const sk = player.def.skills[key];
+  if (sk.type === 'self') {
+    targetingSkill = null;
+    executeSkill(player, key, player.x, player.y, null, null);
+    return;
+  }
+
+  // Start compact hold-aim right around the pressed skill button
+  targetingSkill = null;
+  const rect = btnEl.getBoundingClientRect();
+  const ox = rect.left + rect.width / 2;
+  const oy = rect.top + rect.height / 2;
+
+  // Smart default aim right when button is pressed
+  let aimWx = player.x + Math.cos(player.facing) * (sk.range * 0.55);
+  let aimWy = player.y + Math.sin(player.facing) * (sk.range * 0.55);
+  if (sk.type === 'tree') {
+    let bestT = null, bd = sk.range + 45;
+    for (const tr of trees) {
+      if (!tr.alive) continue;
+      const d = dist(player.x, player.y, tr.x, tr.y);
+      if (d < bd) { bd = d; bestT = tr; }
+    }
+    if (bestT) { aimWx = bestT.x; aimWy = bestT.y; }
+  } else {
+    const ne = findNearestEnemy(player, sk.range);
+    if (ne && !ne.isStructure) { aimWx = ne.x; aimWy = ne.y; }
+  }
+  const snap = resolveAimSnap(player, sk, aimWx, aimWy);
+
+  skillHold = {
+    active: true, key, ptrId: e.pointerId, ptrType: e.pointerType,
+    ox, oy, knobX: 0, knobY: 0, moved: false, startTs: performance.now(),
+    overCancel: false, aimWx, aimWy, aimTarget: snap.aimTarget, aimTree: snap.aimTree
+  };
+
+  // Position compact joystick pad right at button center
+  const pad = $('skillJoyPad');
+  pad.style.left = ox + 'px';
+  pad.style.top = oy + 'px';
+  pad.classList.remove('hidden', 'cancel-over');
+  $('skillJoyKnob').style.transform = 'translate(0px, 0px)';
+
+  // Position Cancel button neatly nearby (clamped inside screen)
+  const cancelBtn = $('cancelSkillBtn');
+  const cx = clamp(ox - 122, 46, window.innerWidth - 46);
+  const cy = clamp(oy - 108, 46, window.innerHeight - 46);
+  cancelBtn.style.left = cx + 'px';
+  cancelBtn.style.top = cy + 'px';
+  cancelBtn.classList.remove('hidden', 'over');
+
+  updateTargetHint();
+}
+
+function updateSkillHold(e) {
+  if (!skillHold.active || e.pointerId !== skillHold.ptrId || !player) return;
+  const sk = player.def.skills[skillHold.key];
+  const rawDx = e.clientX - skillHold.ox;
+  const rawDy = e.clientY - skillHold.oy;
+  const rawD = Math.hypot(rawDx, rawDy);
+  if (rawD > 10) skillHold.moved = true;
+
+  // Check if pointer entered the Cancel button (+16px generous hit padding)
+  const cr = $('cancelSkillBtn').getBoundingClientRect();
+  const overCancel = e.clientX >= cr.left - 16 && e.clientX <= cr.right + 16 && e.clientY >= cr.top - 16 && e.clientY <= cr.bottom + 16;
+  skillHold.overCancel = overCancel;
+  $('cancelSkillBtn').classList.toggle('over', overCancel);
+  $('skillJoyPad').classList.toggle('cancel-over', overCancel);
+
+  // Clamp knob inside the small joystick circle
+  const norm = Math.min(1, rawD / SKILL_JOY_R);
+  const ang = Math.atan2(rawDy, rawDx);
+  skillHold.knobX = Math.cos(ang) * norm * SKILL_JOY_R;
+  skillHold.knobY = Math.sin(ang) * norm * SKILL_JOY_R;
+  $('skillJoyKnob').style.transform = `translate(${skillHold.knobX.toFixed(1)}px, ${skillHold.knobY.toFixed(1)}px)`;
+
+  if (skillHold.moved && !overCancel) {
+    const aimDist = norm * sk.range;
+    skillHold.aimWx = player.x + Math.cos(ang) * aimDist;
+    skillHold.aimWy = player.y + Math.sin(ang) * aimDist;
+    const snap = resolveAimSnap(player, sk, skillHold.aimWx, skillHold.aimWy);
+    skillHold.aimTarget = snap.aimTarget;
+    skillHold.aimTree = snap.aimTree;
+  }
+  updateTargetHint();
+}
+
+function endSkillHold(e, forceCancel) {
+  if (!skillHold.active || (e && e.pointerId !== skillHold.ptrId)) return;
+  const st = { ...skillHold };
+  skillHold.active = false;
+  $('skillJoyPad').classList.add('hidden');
+  $('cancelSkillBtn').classList.add('hidden');
+
+  if (forceCancel || st.overCancel) {
+    SFX.cancel();
+    showToast('Đã hủy chiêu');
+    targetingSkill = null;
+    updateTargetHint();
+    return;
+  }
+
+  // Quick mouse click without drag -> toggle PC click-to-cast targeting mode
+  if (st.ptrType === 'mouse' && !st.moved && (performance.now() - st.startTs) < 220) {
+    targetingSkill = st.key;
+    updateTargetHint();
+    return;
+  }
+
+  if (player && !player.dead && !paused && !layoutEditing) {
+    executeSkill(player, st.key, st.aimWx, st.aimWy, st.aimTarget, st.aimTree);
+  }
+  updateTargetHint();
+}
+
+function executeSkill(h, key, wx, wy, targetUnit, targetTree) {
   const sk = h.def.skills[key];
   const lv = h.skLv[key];
   if (!sk || lv <= 0 || h.cd[key] > 0) return false;
   const manaCost = sk.mana ? sk.mana[lv - 1] : 0;
   if (h.mana < manaCost) return false;
 
-  // Validate target for unit / tree skills
   if (sk.type === 'tree') {
-    let bestTree = null, bd = 110;
-    for (const tr of trees) {
-      if (!tr.alive) continue;
-      const d = dist(wx, wy, tr.x, tr.y);
-      if (d < bd && dist(h.x, h.y, tr.x, tr.y) <= sk.range + 45) { bd = d; bestTree = tr; }
+    let bestTree = (targetTree && targetTree.alive) ? targetTree : null;
+    if (!bestTree) {
+      let bd = 120;
+      for (const tr of trees) {
+        if (!tr.alive) continue;
+        const d = dist(wx, wy, tr.x, tr.y);
+        if (d < bd && dist(h.x, h.y, tr.x, tr.y) <= sk.range + 45) { bd = d; bestTree = tr; }
+      }
     }
     if (!bestTree) { if (h === player) showToast('Hãy chọn 1 cái cây trong tầm!'); return false; }
     bestTree.alive = false;
@@ -1264,27 +1602,48 @@ function executeSkill(h, key, wx, wy, targetUnit) {
     recalcHero(h, false);
     SFX.rock();
   } else if (sk.type === 'unit') {
-    let tu = targetUnit;
+    let tu = (targetUnit && !targetUnit.dead && targetUnit.side !== h.side) ? targetUnit : null;
     if (!tu) {
-      let bd = 95;
+      let bd = 120;
       for (const u of units) {
         if (u.dead || u.side === h.side) continue;
         const d = dist(wx, wy, u.x, u.y);
-        if (d < bd && dist(h.x, h.y, u.x, u.y) <= sk.range + 40) { bd = d; tu = u; }
+        if (d < bd && dist(h.x, h.y, u.x, u.y) <= sk.range + 45) { bd = d; tu = u; }
       }
     }
     if (!tu || tu.dead || tu.side === h.side) { if (h === player) showToast('Hãy chọn 1 mục tiêu địch trong tầm!'); return false; }
     if (dist(h.x, h.y, tu.x, tu.y) > sk.range + 45) { if (h === player) showToast('Mục tiêu ngoài tầm thi triển!'); return false; }
     h.facing = Math.atan2(tu.y - h.y, tu.x - h.x);
-    // Ice W: Frostbite
-    const dur = [0, 1.6, 2.0, 2.4, 2.8][lv] + (h.tMod.wDur || 0);
-    const dps = [0, 70, 95, 120, 150][lv] + h.int * 0.5;
-    tu.rootT = Math.max(tu.rootT, dur);
-    tu.frostbite = { t: dur, tick: 0.25, dps, src: h };
-    effects.push({ kind: 'frostbite', target: tu, t: dur, max: dur });
-    SFX.ice();
+    if (h.heroId === 'ice' && key === 'w') {
+      const dur = [0, 1.6, 2.0, 2.4, 2.8][lv] + (h.tMod.wDur || 0);
+      const dps = [0, 70, 95, 120, 150][lv] + h.int * 0.5;
+      tu.rootT = Math.max(tu.rootT, dur);
+      tu.frostbite = { t: dur, tick: 0.25, dps, src: h };
+      effects.push({ kind: 'frostbite', target: tu, t: dur, max: dur });
+      SFX.ice();
+    } else if (h.heroId === 'venom' && key === 'w') {
+      const burst = [0, 50, 80, 115, 150][lv];
+      const dps = [0, 45, 75, 105, 140][lv] + h.int * 0.55;
+      applyDamage(tu, burst, 'magic', h);
+      if (!tu.dead) {
+        tu.snakebite = { t: 6.0, tick: 0.25, dps, src: h };
+        tu.trueSightT = Math.max(tu.trueSightT || 0, 6.0);
+        applyVenomInnate(tu, h);
+      }
+      effects.push({ kind: 'ring', x: tu.x, y: tu.y, r: 42, col: '#a3e635', t: 0.35, max: 0.35 });
+      SFX.venom();
+    } else if (h.heroId === 'venom' && key === 'r') {
+      const burst = [0, 90, 150, 220][lv] + h.int * 0.6;
+      const dps = [0, 75, 120, 175][lv] + h.int * 0.7;
+      applyDamage(tu, burst, 'magic', h);
+      if (!tu.dead) {
+        applyVenomInnate(tu, h);
+        tu.noxiousPlague = { t: 5.5, tick: 0.25, spreadTick: 0.6, dps, rad: 340, src: h };
+        spreadNoxiousFrom(tu, tu.noxiousPlague);
+      }
+      SFX.venom();
+    }
   } else if (sk.type === 'ground') {
-    // Clamp cast point to max cast range
     const d = dist(h.x, h.y, wx, wy);
     if (d > sk.range) {
       const a = Math.atan2(wy - h.y, wx - h.x);
@@ -1294,7 +1653,6 @@ function executeSkill(h, key, wx, wy, targetUnit) {
     h.facing = Math.atan2(wy - h.y, wx - h.x);
 
     if (h.heroId === 'rock' && key === 'q') {
-      // Avalanche
       const dmg = [0, 85, 145, 205, 270][lv] + h.str * 1.1 + (h.tMod.qDmg || 0);
       const stun = [0, 1.2, 1.4, 1.6, 1.8][lv];
       effects.push({ kind: 'avalanche', x: wx, y: wy, r: sk.radius, t: 0.7, max: 0.7 });
@@ -1307,7 +1665,6 @@ function executeSkill(h, key, wx, wy, targetUnit) {
       }
       SFX.rock();
     } else if (h.heroId === 'ice' && key === 'q') {
-      // Crystal Nova
       const dmg = [0, 110, 175, 245, 320][lv] + h.int * 1.2 + (h.tMod.qDmg || 0);
       effects.push({ kind: 'nova', x: wx, y: wy, r: sk.radius, t: 0.65, max: 0.65 });
       for (const u of units) {
@@ -1320,7 +1677,6 @@ function executeSkill(h, key, wx, wy, targetUnit) {
       }
       SFX.ice();
     } else if (h.heroId === 'shadow' && key === 'q') {
-      // Shadowraze
       const baseDmg = [0, 95, 160, 225, 295][lv] + h.agi * 0.85 + (h.tMod.qDmg || 0);
       effects.push({ kind: 'raze', x: wx, y: wy, r: sk.radius, t: 0.5, max: 0.5 });
       for (const u of units) {
@@ -1333,6 +1689,37 @@ function executeSkill(h, key, wx, wy, targetUnit) {
         }
       }
       SFX.shadow();
+    } else if (h.heroId === 'venom' && key === 'q') {
+      const initDmg = [0, 55, 90, 125, 165][lv] + h.int * 0.5;
+      const dps = [0, 30, 50, 70, 95][lv] + h.int * 0.35;
+      const slow = [0, 0.35, 0.40, 0.45, 0.50][lv];
+      const dmgRed = [0, 0.18, 0.24, 0.30, 0.36][lv];
+      effects.push({ kind: 'gale', sx: h.x, sy: h.y, x: wx, y: wy, r: sk.radius, t: 0.55, max: 0.55 });
+      const vx = wx - h.x, vy = wy - h.y, l2 = vx * vx + vy * vy || 1;
+      for (const u of units.slice()) {
+        if (u.dead || u.side === h.side) continue;
+        const proj = clamp(((u.x - h.x) * vx + (u.y - h.y) * vy) / l2, 0, 1);
+        const px = h.x + vx * proj, py = h.y + vy * proj;
+        const hitLine = dist(u.x, u.y, px, py) <= 70 + u.r;
+        const hitEnd = dist(u.x, u.y, wx, wy) <= sk.radius + u.r;
+        if (hitLine || hitEnd) {
+          applyDamage(u, initDmg, 'magic', h);
+          if (!u.dead) {
+            u.galeDebuff = { t: 6.0, tick: 0.25, dps, dmgRed, slow, src: h };
+            u.slowT = Math.max(u.slowT || 0, 6.0);
+            u.slowAmt = Math.max(u.slowAmt || 0, slow);
+            applyVenomInnate(u, h);
+          }
+          if (u.isHero && h.tMod.qWards) {
+            spawnPlagueWard(h, u.x + 56, u.y - 24, Math.max(1, h.skLv.e));
+            spawnPlagueWard(h, u.x - 56, u.y + 24, Math.max(1, h.skLv.e));
+          }
+        }
+      }
+      SFX.venom();
+    } else if (h.heroId === 'venom' && key === 'e') {
+      spawnPlagueWard(h, wx, wy, lv);
+      SFX.venom();
     }
   } else if (sk.type === 'self') {
     if (h.heroId === 'rock' && key === 'w') {
@@ -1343,10 +1730,11 @@ function executeSkill(h, key, wx, wy, targetUnit) {
       recalcHero(h, false);
       SFX.rock();
     } else if (h.heroId === 'ice' && key === 'r') {
-      // Buffed Freezing Field!
       h.freezeFieldT = 6.0;
       h.freezeFieldLv = lv;
       h.freezeFieldTick = 0;
+      h.moveTarget = null;
+      h.target = null;
       recalcHero(h, false);
       SFX.ice();
     } else if (h.heroId === 'shadow' && key === 'w') {
@@ -1357,16 +1745,19 @@ function executeSkill(h, key, wx, wy, targetUnit) {
       effects.push({ kind: 'ring', x: h.x, y: h.y, r: 58, col: '#c084fc', t: 0.35, max: 0.35 });
       SFX.shadow();
     } else if (h.heroId === 'shadow' && key === 'r') {
-      // Requiem of Souls: 1.5s channel then fear + damage explosion
       h.requiemT = 1.5;
       h.requiemLv = lv;
       h.moveTarget = null;
+      h.target = null;
       SFX.shadow();
     }
   }
 
   h.mana -= manaCost;
-  const cdBase = sk.cd ? sk.cd[lv - 1] : 10;
+  let cdBase = sk.cd ? sk.cd[lv - 1] : 10;
+  if (key === 'q' && h.tMod.qCd) cdBase = Math.max(2, cdBase - h.tMod.qCd);
+  if (key === 'e' && h.tMod.eCd) cdBase = Math.max(1.5, cdBase - h.tMod.eCd);
+  if (key === 'r' && h.tMod.rCd) cdBase = Math.max(8, cdBase - h.tMod.rCd);
   h.cd[key] = cdBase * (1 - (h.cdr || 0));
   if (h === player) {
     targetingSkill = null;
@@ -1422,14 +1813,14 @@ function performAttack(attacker, tgt) {
   attacker.atkCd = attacker.atkInterval;
 
   if (attacker.range > 175) {
-    const col = attacker.isHero ? attacker.def.color : (attacker.side === 'rad' ? '#86efac' : '#fca5a5');
+    const col = attacker.isWard ? '#a3e635' : attacker.isHero ? attacker.def.color : (attacker.side === 'rad' ? '#86efac' : '#fca5a5');
     projectiles.push({
-      x: attacker.x, y: attacker.y, tgt, dmg: attacker.dmg,
-      speed: attacker.isHero ? 740 : 580, col, src: attacker, r: attacker.isHero ? 5.5 : 4
+      x: attacker.x, y: attacker.y, px: attacker.x, py: attacker.y,
+      tgt, dmg: attacker.dmg,
+      speed: attacker.isHero ? 740 : attacker.isWard ? 680 : 580, col, src: attacker, r: attacker.isHero ? 5.5 : attacker.isWard ? 5 : 4
     });
   } else {
     applyDamage(tgt, attacker.dmg, 'phys', attacker);
-    // Rock E splash damage
     if (attacker.isHero && attacker.heroId === 'rock' && attacker.treeT > 0) {
       effects.push({ kind: 'ring', x: tgt.x, y: tgt.y, r: 175, col: '#84cc16', t: 0.22, max: 0.22 });
       for (const o of units) {
@@ -1461,14 +1852,12 @@ function findNearestEnemy(u, maxR) {
 function updateSim(dt) {
   gameTime += dt;
 
-  // Waves
   nextWaveT -= dt;
   if (nextWaveT <= 0) {
     spawnWave();
     nextWaveT = WAVE_INTERVAL;
   }
 
-  // Tree respawn
   for (const tr of trees) {
     if (!tr.alive) {
       tr.respawnT -= dt;
@@ -1476,7 +1865,6 @@ function updateSim(dt) {
     }
   }
 
-  // Neutral camp respawn
   for (const cp of camps) {
     const alive = cp.creeps.some(c => !c.dead);
     if (!alive) {
@@ -1488,7 +1876,7 @@ function updateSim(dt) {
     }
   }
 
-  // Structures (Towers & Ancients)
+  // Structures: Towers fire pure PROJECTILES (NO laser beam!)
   for (const st of structures) {
     if (st.dead) continue;
     st.flash = Math.max(0, (st.flash || 0) - dt);
@@ -1498,7 +1886,6 @@ function updateSim(dt) {
     }
     st.atkCd = Math.max(0, (st.atkCd || 0) - dt);
     if (!st.target || st.target.dead || dist(st.x, st.y, st.target.x, st.target.y) > TOWER_RANGE) {
-      // Prioritize lane creeps before heroes
       let best = null, bestScore = 1e9;
       for (const u of units) {
         if (u.dead || u.side === st.side || u.isNeutral) continue;
@@ -1511,16 +1898,17 @@ function updateSim(dt) {
       st.target = best;
     }
     if (st.target && st.atkCd <= 0) {
-      st.atkCd = 0.92;
-      const dmg = st.tier === 3 ? 115 : st.tier === 2 ? 92 : 74;
+      st.atkCd = 0.95;
+      const dmg = st.tier === 3 ? 120 : st.tier === 2 ? 96 : 78;
       projectiles.push({
-        x: st.x, y: st.y - 18, tgt: st.target, dmg, speed: 780,
-        col: st.side === 'rad' ? '#4ade80' : '#f87171', src: st, r: 7, isTower: true
+        x: st.x, y: st.y - 16, px: st.x, py: st.y - 16,
+        tgt: st.target, dmg, speed: 680,
+        col: st.side === 'rad' ? '#4ade80' : '#f87171', src: st, r: 8.5, isTower: true
       });
+      if (player && dist(player.x, player.y, st.x, st.y) < 750) SFX.tower();
     }
   }
 
-  // Units update
   for (const u of units) {
     if (u.dead) {
       if (u.isHero) {
@@ -1543,7 +1931,6 @@ function updateSim(dt) {
     u.razeStackT = Math.max(0, u.razeStackT - dt);
     u.atkCd = Math.max(0, u.atkCd - dt);
 
-    // Frostbite DoT
     if (u.frostbite) {
       u.frostbite.t -= dt;
       u.frostbite.tick -= dt;
@@ -1554,6 +1941,64 @@ function updateSim(dt) {
       if (u.frostbite.t <= 0 || u.dead) u.frostbite = null;
       if (u.dead) continue;
     }
+    u.trueSightT = Math.max(0, (u.trueSightT || 0) - dt);
+
+    if (u.venomInnate) {
+      u.venomInnate.t -= dt;
+      u.venomInnate.tick -= dt;
+      if (u.venomInnate.tick <= 0) {
+        u.venomInnate.tick = 0.25;
+        applyDamage(u, u.venomInnate.dpsPerStack * u.venomInnate.stacks * 0.25, 'magic', u.venomInnate.src);
+      }
+      if (u.venomInnate.t <= 0 || u.dead) u.venomInnate = null;
+      if (u.dead) continue;
+    }
+    if (u.galeDebuff) {
+      u.galeDebuff.t -= dt;
+      u.galeDebuff.tick -= dt;
+      if (u.galeDebuff.tick <= 0) {
+        u.galeDebuff.tick = 0.25;
+        applyDamage(u, u.galeDebuff.dps * 0.25, 'magic', u.galeDebuff.src);
+      }
+      if (u.galeDebuff.t <= 0 || u.dead) u.galeDebuff = null;
+      if (u.dead) continue;
+    }
+    if (u.snakebite) {
+      u.snakebite.t -= dt;
+      u.snakebite.tick -= dt;
+      if (u.snakebite.tick <= 0) {
+        u.snakebite.tick = 0.25;
+        applyDamage(u, u.snakebite.dps * 0.25, 'magic', u.snakebite.src);
+      }
+      if (u.snakebite.t <= 0 || u.dead) u.snakebite = null;
+      if (u.dead) continue;
+    }
+    if (u.noxiousPlague) {
+      u.noxiousPlague.t -= dt;
+      u.noxiousPlague.tick -= dt;
+      u.noxiousPlague.spreadTick -= dt;
+      if (u.noxiousPlague.tick <= 0) {
+        u.noxiousPlague.tick = 0.25;
+        applyDamage(u, u.noxiousPlague.dps * 0.25, 'magic', u.noxiousPlague.src);
+      }
+      if (!u.dead && u.noxiousPlague.spreadTick <= 0) {
+        u.noxiousPlague.spreadTick = 0.6;
+        spreadNoxiousFrom(u, u.noxiousPlague);
+      }
+      if (u.noxiousPlague.t <= 0 || u.dead) u.noxiousPlague = null;
+      if (u.dead) continue;
+    }
+    if (u.noxiousSpread) {
+      u.noxiousSpread.t -= dt;
+      u.noxiousSpread.tick -= dt;
+      if (u.noxiousSpread.tick <= 0) {
+        u.noxiousSpread.tick = 0.25;
+        applyDamage(u, u.noxiousSpread.dps * 0.25, 'magic', u.noxiousSpread.src);
+      }
+      if (u.noxiousSpread.t <= 0 || u.dead) u.noxiousSpread = null;
+      if (u.dead) continue;
+    }
+
 
     if (u.isHero) {
       for (const k of ['q','w','e','r','d']) u.cd[k] = Math.max(0, u.cd[k] - dt);
@@ -1562,14 +2007,23 @@ function updateSim(dt) {
       if (u.treeT > 0) { u.treeT -= dt; if (u.treeT <= 0) { u.treeT = 0; needRecalc = true; } }
       if (u.frenzyT > 0) { u.frenzyT -= dt; if (u.frenzyT <= 0) { u.frenzyT = 0; needRecalc = true; } }
 
-      // Ice R: Buffed Freezing Field
+      // Stun cancels channeling ultimates (Ice R Freezing Field & Shadow R Requiem of Souls)
+      if (u.stunT > 0 && u.requiemT > 0) {
+        u.requiemT = 0;
+        addFloat(u.x, u.y - u.r - 22, 'BỊ NGẮT CHIÊU!', '#f87171');
+      }
+      if (u.stunT > 0 && u.freezeFieldT > 0) {
+        u.freezeFieldT = 0;
+        needRecalc = true;
+        addFloat(u.x, u.y - u.r - 22, 'BỊ NGẮT CHIÊU!', '#f87171');
+      }
+
       if (u.freezeFieldT > 0) {
         u.freezeFieldT -= dt;
         const lv = u.freezeFieldLv;
         const rad = [0, 340, 370, 400][lv];
         const rate = [0, 14, 17, 20][lv];
         const dmg = [0, 125, 210, 315][lv] + u.int * 0.9 + (u.tMod.rDmg || 0);
-        // Slow all enemies in radius
         for (const o of units) {
           if (!o.dead && o.side !== u.side && dist(o.x, o.y, u.x, u.y) <= rad) {
             o.slowT = Math.max(o.slowT, 0.4);
@@ -1591,7 +2045,6 @@ function updateSim(dt) {
         if (u.freezeFieldT <= 0) { u.freezeFieldT = 0; needRecalc = true; }
       }
 
-      // Shadow R: Requiem of Souls 1.5s channel -> explosion + fear
       if (u.requiemT > 0) {
         u.requiemT -= dt;
         if (u.requiemT <= 0) {
@@ -1614,12 +2067,10 @@ function updateSim(dt) {
 
       if (needRecalc) recalcHero(u, false);
 
-      // Regen + Fountain regen
       const basePt = u.side === 'rad' ? lanePt(0.03) : lanePt(0.97);
       const inFountain = dist(u.x, u.y, basePt.x, basePt.y) < 230;
       u.hp = Math.min(u.maxHp, u.hp + (u.hpRegen + (inFountain ? u.maxHp * 0.08 : 0)) * dt);
       u.mana = Math.min(u.maxMana, u.mana + (u.manaRegen + (inFountain ? u.maxMana * 0.1 : 0)) * dt);
-      // Ice Arcane Aura for nearby allies
       if (u.heroId !== 'ice') {
         for (const o of units) {
           if (!o.dead && o.isHero && o.heroId === 'ice' && o.side === u.side && o.skLv.e > 0) {
@@ -1629,10 +2080,17 @@ function updateSim(dt) {
       }
     }
 
-    // Stunned or channeling Requiem -> cannot move/attack
-    if (u.stunT > 0 || (u.isHero && u.requiemT > 0)) continue;
+    if (u.isWard) {
+      u.life -= dt;
+      if (u.life <= 0) { u.dead = true; continue; }
+      if (u.stunT > 0) continue;
+      const wt = findNearestEnemy(u, u.range);
+      if (wt && u.atkCd <= 0) performAttack(u, wt);
+      continue;
+    }
 
-    // Feared -> run away from fear source
+    if (u.stunT > 0 || (u.isHero && (u.requiemT > 0 || u.freezeFieldT > 0))) continue;
+
     if (u.fearT > 0 && u.rootT <= 0) {
       const a = Math.atan2(u.y - u.fearY, u.x - u.fearX);
       u.facing = a;
@@ -1652,11 +2110,19 @@ function updateSim(dt) {
   for (const p of projectiles) {
     if (p.dead) continue;
     if (!p.tgt || p.tgt.dead) { p.dead = true; continue; }
+    p.px = p.x; p.py = p.y;
     const dx = p.tgt.x - p.x, dy = p.tgt.y - p.y;
     const d = Math.hypot(dx, dy);
     const step = p.speed * dt;
     if (d <= step + p.tgt.r * 0.6) {
       applyDamage(p.tgt, p.dmg, 'phys', p.src);
+      if (!p.tgt.dead && !p.tgt.isStructure) {
+        if (p.src && p.src.isHero && p.src.heroId === 'venom') applyVenomInnate(p.tgt, p.src);
+        else if (p.src && p.src.isWard && p.src.owner) applyVenomInnate(p.tgt, p.src.owner);
+      }
+      if (p.isTower) {
+        effects.push({ kind: 'ring', x: p.tgt.x, y: p.tgt.y, r: 26, col: p.col, t: 0.22, max: 0.22 });
+      }
       p.dead = true;
     } else {
       p.x += (dx / d) * step;
@@ -1665,7 +2131,6 @@ function updateSim(dt) {
   }
   projectiles = projectiles.filter(p => !p.dead);
 
-  // Effects
   for (const ef of effects) {
     ef.t -= dt;
     if (ef.kind === 'part') { ef.x += ef.vx * dt; ef.y += ef.vy * dt; ef.vx *= 0.94; ef.vy *= 0.94; }
@@ -1676,7 +2141,6 @@ function updateSim(dt) {
   for (const ft of floatTexts) { ft.y -= 28 * dt; ft.t -= dt; }
   floatTexts = floatTexts.filter(ft => ft.t > 0);
 
-  // Cleanup dead non-hero creeps
   units = units.filter(u => u.isHero || !u.dead);
 }
 
@@ -1690,7 +2154,6 @@ function updatePlayerControl(u, dt) {
   }
   const ml = Math.hypot(mx, my);
   if (ml > 0.05) {
-    // Manual movement cancels moveTarget & auto-attack pursuit (as requested)
     u.moveTarget = null;
     u.target = null;
     if (u.rootT <= 0) {
@@ -1703,7 +2166,6 @@ function updatePlayerControl(u, dt) {
     return;
   }
 
-  // Attacking locked target until dead or moved
   if (u.target) {
     if (u.target.dead || (u.target.isStructure && !isStructureVulnerable(u.target))) {
       u.target = null;
@@ -1723,7 +2185,6 @@ function updatePlayerControl(u, dt) {
     }
   }
 
-  // Right-click move target
   if (u.moveTarget && u.rootT <= 0) {
     const dx = u.moveTarget.x - u.x, dy = u.moveTarget.y - u.y;
     const d = Math.hypot(dx, dy);
@@ -1739,7 +2200,6 @@ function updatePlayerControl(u, dt) {
 }
 
 function updateLaneCreepAI(u, dt) {
-  // Mage summons a small dagger minion every 7.5s
   if (u.kind === 'mage') {
     u.summonT -= dt;
     if (u.summonT <= 0) {
@@ -1774,17 +2234,14 @@ function updateLaneCreepAI(u, dt) {
 }
 
 function updateNeutralAI(u, dt) {
-  const camp = camps[u.campId];
   const dHome = dist(u.x, u.y, u.homeX, u.homeY);
 
-  // Leash check: if pulled > 360 from home, return home & heal GRADUALLY (~7% HP/s)
   if (dHome > 360) {
     u.returning = true;
     u.aggroTarget = null;
   }
 
   if (u.returning) {
-    // Gradual heal while returning (NOT instant full heal!)
     if (u.hp < u.maxHp) u.hp = Math.min(u.maxHp, u.hp + u.maxHp * 0.07 * dt);
     if (dHome <= 12) {
       u.returning = false;
@@ -1818,20 +2275,17 @@ function updateNeutralAI(u, dt) {
       u.y += Math.sin(a) * u.speed * 0.9 * dt;
       resolveSolidObstacles(u);
     } else if (u.hp < u.maxHp) {
-      // Slow passive heal at camp (~4% HP/s)
       u.hp = Math.min(u.maxHp, u.hp + u.maxHp * 0.04 * dt);
     }
   }
 }
 
 function updateEnemyHeroAI(u, dt) {
-  // Auto-upgrade skills
   if (u.skillPts > 0) {
     for (const k of ['r','q','w','e']) {
       if (canUpgradeSkill(u, k)) { upgradeSkill(u, k); break; }
     }
   }
-  // Retreat when low HP
   const basePt = lanePt(0.95);
   if (u.hp < u.maxHp * 0.28) {
     if (u.rootT <= 0) {
@@ -1847,13 +2301,15 @@ function updateEnemyHeroAI(u, dt) {
   const tgt = findNearestEnemy(u, 620);
   if (tgt) {
     const d = dist(u.x, u.y, tgt.x, tgt.y) - (tgt.r || 16);
-    // Cast skills opportunistically
     if (u.skLv.q > 0 && u.cd.q <= 0 && d < u.def.skills.q.range - 30 && u.mana >= u.def.skills.q.mana[u.skLv.q - 1]) {
-      executeSkill(u, 'q', tgt.x, tgt.y, tgt);
+      executeSkill(u, 'q', tgt.x, tgt.y, tgt, null);
     } else if (u.skLv.w > 0 && u.cd.w <= 0 && d < 380 && u.mana >= u.def.skills.w.mana[u.skLv.w - 1]) {
-      executeSkill(u, 'w', tgt.x, tgt.y, tgt);
-    } else if (u.skLv.r > 0 && u.cd.r <= 0 && u.def.skills.r.type === 'self' && d < 280 && tgt.isHero) {
-      executeSkill(u, 'r', u.x, u.y, null);
+      executeSkill(u, 'w', tgt.x, tgt.y, tgt, null);
+    } else if (u.heroId === 'venom' && u.skLv.e > 0 && u.cd.e <= 0 && d < 460 && u.mana >= u.def.skills.e.mana[u.skLv.e - 1]) {
+      executeSkill(u, 'e', (u.x + tgt.x) / 2 + rand(-35, 35), (u.y + tgt.y) / 2 + rand(-35, 35), null, null);
+    } else if (u.skLv.r > 0 && u.cd.r <= 0 && u.mana >= u.def.skills.r.mana[u.skLv.r - 1] && tgt.isHero) {
+      if (u.def.skills.r.type === 'self' && d < 280) executeSkill(u, 'r', u.x, u.y, null, null);
+      else if (u.def.skills.r.type === 'unit' && d < u.def.skills.r.range - 20) executeSkill(u, 'r', tgt.x, tgt.y, tgt, null);
     }
 
     if (d <= u.range) {
@@ -1875,7 +2331,7 @@ function updateEnemyHeroAI(u, dt) {
   }
 }
 
-// ===== Rendering (Canvas 2D — Zero emoji/text on hero/creep bodies!) =====
+// ===== Rendering =====
 function renderWorld() {
   const w = cv.width, h = cv.height;
   ctx.fillStyle = '#0c1524';
@@ -1884,16 +2340,13 @@ function renderWorld() {
   ctx.save();
   ctx.translate(w / 2 - cam.x, h / 2 - cam.y);
 
-  // Grass terrain halves
   ctx.fillStyle = '#11221b';
   ctx.fillRect(0, 0, WORLD, WORLD);
-  // Dire darker upper-right tint
   ctx.fillStyle = '#1a1423';
   ctx.beginPath();
   ctx.moveTo(0, 0); ctx.lineTo(WORLD, 0); ctx.lineTo(WORLD, WORLD);
   ctx.closePath(); ctx.fill();
 
-  // Subtle grid
   ctx.strokeStyle = 'rgba(255,255,255,0.03)';
   ctx.lineWidth = 1;
   const gx0 = Math.floor((cam.x - w/2) / 140) * 140;
@@ -1933,7 +2386,6 @@ function renderWorld() {
   ctx.strokeStyle = 'rgba(250, 204, 21, 0.08)'; ctx.lineWidth = 6;
   ctx.setLineDash([28, 22]); ctx.stroke(); ctx.setLineDash([]);
 
-  // Jungle camp clearings
   for (const cp of camps) {
     ctx.fillStyle = 'rgba(250, 204, 21, 0.06)';
     ctx.strokeStyle = 'rgba(250, 204, 21, 0.22)';
@@ -1941,11 +2393,9 @@ function renderWorld() {
     ctx.beginPath(); ctx.arc(cp.x, cp.y, 110, 0, TAU); ctx.fill(); ctx.stroke();
   }
 
-  // Map outer border
   ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 10;
   ctx.strokeRect(10, 10, WORLD - 20, WORLD - 20);
 
-  // EXP range indicator (when hovering/holding LV badge)
   if (showExpRange && player && !player.dead) {
     ctx.save();
     ctx.fillStyle = 'rgba(250, 204, 21, 0.07)';
@@ -1970,6 +2420,7 @@ function renderWorld() {
   }
 
   // Solid Trees
+  const activeAimKey = skillHold.active ? skillHold.key : targetingSkill;
   for (const tr of trees) {
     if (!tr.alive) continue;
     if (Math.abs(tr.x - cam.x) > w * 0.65 || Math.abs(tr.y - cam.y) > h * 0.65) continue;
@@ -1982,21 +2433,21 @@ function renderWorld() {
     ctx.beginPath(); ctx.arc(0, -6, tr.r * 0.86, 0, TAU); ctx.fill();
     ctx.fillStyle = '#22c55e';
     ctx.beginPath(); ctx.arc(-4, -10, tr.r * 0.45, 0, TAU); ctx.fill();
-    // Highlight if Rock is targeting Tree Grab
-    if (targetingSkill === 'e' && player && player.heroId === 'rock' && dist(player.x, player.y, tr.x, tr.y) <= player.def.skills.e.range + 45) {
-      ctx.strokeStyle = '#facc15'; ctx.lineWidth = 2.5;
-      ctx.beginPath(); ctx.arc(0, -4, tr.r + 4, 0, TAU); ctx.stroke();
+    if (activeAimKey === 'e' && player && player.heroId === 'rock' && dist(player.x, player.y, tr.x, tr.y) <= player.def.skills.e.range + 45) {
+      const isLocked = skillHold.active && skillHold.aimTree === tr;
+      ctx.strokeStyle = isLocked ? '#fde047' : 'rgba(250, 204, 21, 0.55)';
+      ctx.lineWidth = isLocked ? 3.5 : 2;
+      ctx.beginPath(); ctx.arc(0, -4, tr.r + 5, 0, TAU); ctx.stroke();
     }
     ctx.restore();
   }
 
-  // Structures (Towers & Ancients)
+  // Structures (NO laser line! Pure projectiles only)
   for (const st of structures) {
     if (st.dead) continue;
     const col = st.side === 'rad' ? '#22c55e' : '#ef4444';
-    // Tower range ring when player is near enemy tower
-    if (!st.isAncient && st.side !== 'rad' && player && dist(player.x, player.y, st.x, st.y) < TOWER_RANGE + 200) {
-      ctx.strokeStyle = 'rgba(239, 68, 68, 0.25)'; ctx.lineWidth = 2; ctx.setLineDash([10, 8]);
+    if (!st.isAncient && st.side !== 'rad' && player && dist(player.x, player.y, st.x, st.y) < TOWER_RANGE + 220) {
+      ctx.strokeStyle = 'rgba(239, 68, 68, 0.28)'; ctx.lineWidth = 2; ctx.setLineDash([10, 8]);
       ctx.beginPath(); ctx.arc(st.x, st.y, TOWER_RANGE, 0, TAU); ctx.stroke(); ctx.setLineDash([]);
     }
     ctx.save(); ctx.translate(st.x, st.y);
@@ -2010,21 +2461,13 @@ function renderWorld() {
       if (i) ctx.lineTo(px, py); else ctx.moveTo(px, py);
     }
     ctx.closePath(); ctx.fill(); ctx.stroke();
-    // Glowing core
     ctx.fillStyle = col;
     ctx.beginPath(); ctx.arc(0, 0, st.r * 0.42, 0, TAU); ctx.fill();
     ctx.restore();
-    // HP bar
     drawUnitBar(st.x, st.y - st.r - 12, st.isAncient ? 96 : 64, 7, st.hp / st.maxHp, col);
-    // Tower laser preview to current target
-    if (!st.isAncient && st.target && !st.target.dead) {
-      ctx.strokeStyle = st.side === 'rad' ? 'rgba(74,222,128,0.35)' : 'rgba(248,113,113,0.45)';
-      ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.moveTo(st.x, st.y - 16); ctx.lineTo(st.target.x, st.target.y); ctx.stroke();
-    }
   }
 
-  // Ground Effects (below units)
+  // Ground Effects
   for (const ef of effects) {
     const k = clamp(ef.t / ef.max, 0, 1);
     if (ef.kind === 'avalanche') {
@@ -2054,6 +2497,17 @@ function renderWorld() {
       ctx.beginPath(); ctx.arc(ef.x, ef.y, rr, 0, TAU); ctx.stroke();
       ctx.strokeStyle = `rgba(239, 68, 68, ${0.75 * k})`; ctx.lineWidth = 3;
       ctx.beginPath(); ctx.arc(ef.x, ef.y, rr * 0.72, 0, TAU); ctx.stroke();
+    } else if (ef.kind === 'gale') {
+      ctx.strokeStyle = `rgba(132, 204, 22, ${0.55 * k})`; ctx.lineWidth = 42 * k; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(ef.sx, ef.sy); ctx.lineTo(ef.x, ef.y); ctx.stroke();
+      ctx.fillStyle = `rgba(132, 204, 22, ${0.32 * k})`;
+      ctx.beginPath(); ctx.arc(ef.x, ef.y, ef.r, 0, TAU); ctx.fill();
+      ctx.strokeStyle = `rgba(190, 242, 100, ${0.95 * k})`; ctx.lineWidth = 3; ctx.stroke();
+    } else if (ef.kind === 'plaguePulse') {
+      const rr = ef.r * (1 - k * 0.7);
+      ctx.fillStyle = `rgba(132, 204, 22, ${0.14 * k})`;
+      ctx.beginPath(); ctx.arc(ef.x, ef.y, rr, 0, TAU); ctx.fill();
+      ctx.strokeStyle = `rgba(163, 230, 53, ${0.85 * k})`; ctx.lineWidth = 4; ctx.stroke();
     } else if (ef.kind === 'ring') {
       ctx.strokeStyle = ef.col; ctx.globalAlpha = k; ctx.lineWidth = 3;
       ctx.beginPath(); ctx.arc(ef.x, ef.y, ef.r * (1.2 - 0.2 * k), 0, TAU); ctx.stroke();
@@ -2061,22 +2515,46 @@ function renderWorld() {
     }
   }
 
-  // Units (Creeps, Neutrals, Heroes)
+  // Units
   for (const u of units) {
     if (u.dead) continue;
     if (Math.abs(u.x - cam.x) > w * 0.65 || Math.abs(u.y - cam.y) > h * 0.65) continue;
     if (u.isHero) drawHeroModel(u);
+    else if (u.isWard) drawWardModel(u);
     else if (u.isNeutral) drawNeutralModel(u);
     else drawCreepModel(u);
 
-    // Highlight player's locked target
+    if (u.noxiousPlague || u.noxiousSpread) {
+      ctx.strokeStyle = u.noxiousPlague ? 'rgba(163, 230, 53, 0.9)' : 'rgba(132, 204, 22, 0.6)';
+      ctx.lineWidth = u.noxiousPlague ? 3 : 2;
+      ctx.beginPath(); ctx.arc(u.x, u.y, u.r + 10 + Math.sin(gameTime * 10) * 3, 0, TAU); ctx.stroke();
+    }
+    if (u.venomInnate && u.venomInnate.t > 0) {
+      const n = u.venomInnate.stacks;
+      for (let i = 0; i < n; i++) {
+        const a = gameTime * 3.5 + (i / n) * TAU;
+        ctx.fillStyle = '#a3e635';
+        ctx.beginPath(); ctx.arc(u.x + Math.cos(a) * (u.r + 6), u.y + Math.sin(a) * (u.r + 6), 3, 0, TAU); ctx.fill();
+      }
+    }
+    if (u.trueSightT > 0) {
+      const ey = u.y - u.r - 28;
+      ctx.save();
+      ctx.fillStyle = 'rgba(250, 204, 21, 0.25)';
+      ctx.strokeStyle = '#fde047'; ctx.lineWidth = 1.8;
+      ctx.beginPath(); ctx.ellipse(u.x, ey, 11, 6, 0, 0, TAU); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#c084fc';
+      ctx.beginPath(); ctx.arc(u.x, ey, 3.5, 0, TAU); ctx.fill();
+      ctx.restore();
+    }
+
     if (player && player.target === u) {
       ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 2;
       ctx.beginPath(); ctx.arc(u.x, u.y, u.r + 7, 0, TAU); ctx.stroke();
     }
   }
 
-  // Top effects (level-up light pillar, frostbite ice block, particles)
+  // Top effects
   for (const ef of effects) {
     const k = clamp(ef.t / ef.max, 0, 1);
     if (ef.kind === 'lvlPillar') {
@@ -2101,28 +2579,66 @@ function renderWorld() {
     }
   }
 
-  // Projectiles
+  // Projectiles (with comet tail for tower projectiles!)
   for (const p of projectiles) {
-    ctx.fillStyle = p.col;
-    ctx.shadowColor = p.col; ctx.shadowBlur = 10;
-    ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, TAU); ctx.fill();
-    ctx.shadowBlur = 0;
+    if (p.isTower) {
+      const ang = Math.atan2(p.y - (p.py ?? p.y), p.x - (p.px ?? p.x));
+      const tx = p.x - Math.cos(ang) * 26, ty = p.y - Math.sin(ang) * 26;
+      const g = ctx.createLinearGradient(p.x, p.y, tx, ty);
+      g.addColorStop(0, p.col);
+      g.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.strokeStyle = g; ctx.lineWidth = 7; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(tx, ty); ctx.stroke();
+      ctx.shadowColor = p.col; ctx.shadowBlur = 16;
+      ctx.fillStyle = p.col;
+      ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, TAU); ctx.fill();
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath(); ctx.arc(p.x, p.y, p.r * 0.45, 0, TAU); ctx.fill();
+    } else {
+      ctx.fillStyle = p.col;
+      ctx.shadowColor = p.col; ctx.shadowBlur = 10;
+      ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, TAU); ctx.fill();
+      ctx.shadowBlur = 0;
+    }
   }
 
-  // Targeting Indicator Overlay
-  if (targetingSkill && player && !player.dead) {
-    const sk = player.def.skills[targetingSkill];
-    ctx.strokeStyle = 'rgba(250, 204, 21, 0.65)'; ctx.lineWidth = 2; ctx.setLineDash([10, 8]);
+  // Targeting Indicator Overlay (works for BOTH hold-aim joystick AND PC click-to-cast)
+  if ((skillHold.active || targetingSkill) && player && !player.dead) {
+    const key = skillHold.active ? skillHold.key : targetingSkill;
+    const sk = player.def.skills[key];
+    const cancelTint = skillHold.active && skillHold.overCancel;
+    const ringCol = cancelTint ? '#ef4444' : '#facc15';
+
+    ctx.strokeStyle = cancelTint ? 'rgba(239, 68, 68, 0.7)' : 'rgba(250, 204, 21, 0.65)';
+    ctx.lineWidth = 2; ctx.setLineDash([10, 8]);
     ctx.beginPath(); ctx.arc(player.x, player.y, sk.range, 0, TAU); ctx.stroke(); ctx.setLineDash([]);
+
+    const rawWx = skillHold.active ? skillHold.aimWx : mouse.wx;
+    const rawWy = skillHold.active ? skillHold.aimWy : mouse.wy;
+
     if (sk.type === 'ground') {
-      const d = dist(player.x, player.y, mouse.wx, mouse.wy);
-      let tx = mouse.wx, ty = mouse.wy;
+      let tx = rawWx, ty = rawWy;
+      const d = dist(player.x, player.y, tx, ty);
       if (d > sk.range) { const a = Math.atan2(ty - player.y, tx - player.x); tx = player.x + Math.cos(a) * sk.range; ty = player.y + Math.sin(a) * sk.range; }
-      ctx.fillStyle = 'rgba(250, 204, 21, 0.18)'; ctx.strokeStyle = '#facc15'; ctx.lineWidth = 2.5;
+      ctx.fillStyle = cancelTint ? 'rgba(239, 68, 68, 0.18)' : 'rgba(250, 204, 21, 0.18)';
+      ctx.strokeStyle = ringCol; ctx.lineWidth = 2.5;
       ctx.beginPath(); ctx.arc(tx, ty, sk.radius, 0, TAU); ctx.fill(); ctx.stroke();
     } else if (sk.type === 'unit') {
-      ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.arc(mouse.wx, mouse.wy, 28, 0, TAU); ctx.stroke();
+      const snap = skillHold.active ? skillHold.aimTarget : resolveAimSnap(player, sk, rawWx, rawWy).aimTarget;
+      const lx = snap ? snap.x : rawWx, ly = snap ? snap.y : rawWy;
+      const lr = snap ? snap.r + 10 : 28;
+      ctx.strokeStyle = cancelTint ? '#94a3b8' : '#ef4444'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(lx, ly, lr, 0, TAU); ctx.stroke();
+      if (snap) {
+        ctx.beginPath(); ctx.moveTo(player.x, player.y); ctx.lineTo(lx, ly);
+        ctx.strokeStyle = 'rgba(239, 68, 68, 0.45)'; ctx.lineWidth = 2; ctx.setLineDash([6, 6]); ctx.stroke(); ctx.setLineDash([]);
+      }
+    } else if (sk.type === 'tree') {
+      const snapT = skillHold.active ? skillHold.aimTree : resolveAimSnap(player, sk, rawWx, rawWy).aimTree;
+      const lx = snapT ? snapT.x : rawWx, ly = snapT ? snapT.y : rawWy;
+      ctx.strokeStyle = cancelTint ? '#ef4444' : '#4ade80'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(lx, ly, snapT ? snapT.r + 10 : 26, 0, TAU); ctx.stroke();
     }
   }
 
@@ -2146,12 +2662,10 @@ function drawUnitBar(x, y, w, h, ratio, col) {
   ctx.fillRect(x - w/2 + 1, y + 1, (w - 2) * ratio, h - 2);
 }
 
-// Pure Canvas 2D Hero Models (NO icons/emoji/text on character!)
 function drawHeroModel(u) {
   ctx.save();
   ctx.translate(u.x, u.y);
 
-  // Active auras / buffs
   if (u.freezeFieldT > 0) {
     const rad = [0, 340, 370, 400][u.freezeFieldLv];
     ctx.fillStyle = 'rgba(56, 189, 248, 0.12)';
@@ -2167,7 +2681,6 @@ function drawHeroModel(u) {
     ctx.beginPath(); ctx.arc(0, 0, u.r + 7, 0, TAU); ctx.stroke();
   }
 
-  // Team ring under feet
   ctx.strokeStyle = u.side === 'rad' ? 'rgba(74,222,128,0.8)' : 'rgba(248,113,113,0.85)';
   ctx.lineWidth = 2.5;
   ctx.beginPath(); ctx.ellipse(0, u.r * 0.5, u.r + 4, (u.r + 4) * 0.5, 0, 0, TAU); ctx.stroke();
@@ -2176,25 +2689,21 @@ function drawHeroModel(u) {
   const R = u.r;
 
   if (u.heroId === 'rock') {
-    // Orbiting stone shards from Grow (R)
     const shards = 2 + u.skLv.r * 3;
     for (let i = 0; i < shards; i++) {
       const a = gameTime * 2.1 + (i / shards) * TAU;
       ctx.fillStyle = '#a8a29e'; ctx.strokeStyle = '#57534e'; ctx.lineWidth = 1.5;
       ctx.beginPath(); ctx.arc(Math.cos(a) * (R + 10), Math.sin(a) * (R + 10), 4 + u.skLv.r * 0.8, 0, TAU); ctx.fill(); ctx.stroke();
     }
-    // Craggy boulder body (Tiny-like)
     ctx.fillStyle = u.flash > 0 ? '#fff' : '#78716c';
     ctx.strokeStyle = '#d6d3d1'; ctx.lineWidth = 2.5;
     ctx.beginPath();
     ctx.moveTo(R, 0); ctx.lineTo(R*0.6, R*0.85); ctx.lineTo(-R*0.5, R*0.95);
     ctx.lineTo(-R, R*0.35); ctx.lineTo(-R, -R*0.35); ctx.lineTo(-R*0.5, -R*0.95); ctx.lineTo(R*0.6, -R*0.85);
     ctx.closePath(); ctx.fill(); ctx.stroke();
-    // Mossy shoulder patch & glowing amber eyes
     ctx.fillStyle = '#4d7c0f'; ctx.beginPath(); ctx.arc(-R*0.25, -R*0.35, R*0.35, 0, TAU); ctx.fill();
     ctx.fillStyle = '#facc15';
     ctx.beginPath(); ctx.arc(R*0.45, -R*0.26, 3, 0, TAU); ctx.arc(R*0.45, R*0.26, 3, 0, TAU); ctx.fill();
-    // Tree held in right hand if Tree Grab active
     if (u.treeT > 0) {
       ctx.strokeStyle = '#78350f'; ctx.lineWidth = 6; ctx.lineCap = 'round';
       ctx.beginPath(); ctx.moveTo(R*0.4, R*0.6); ctx.lineTo(R*2.0, R*0.95); ctx.stroke();
@@ -2202,42 +2711,59 @@ function drawHeroModel(u) {
       ctx.beginPath(); ctx.arc(R*2.05, R*0.98, 12, 0, TAU); ctx.fill();
     }
   } else if (u.heroId === 'ice') {
-    // Flowing frost cape
     ctx.fillStyle = '#0284c7';
     ctx.beginPath(); ctx.moveTo(-R*0.2, -R*0.8); ctx.lineTo(-R*1.25, -R*0.5); ctx.lineTo(-R*1.25, R*0.5); ctx.lineTo(-R*0.2, R*0.8); ctx.closePath(); ctx.fill();
-    // Body & crystalline hood
     ctx.fillStyle = u.flash > 0 ? '#fff' : '#38bdf8';
     ctx.strokeStyle = '#e0f2fe'; ctx.lineWidth = 2;
     ctx.beginPath(); ctx.arc(0, 0, R * 0.85, 0, TAU); ctx.fill(); ctx.stroke();
     ctx.fillStyle = '#fde68a';
     ctx.beginPath(); ctx.arc(R*0.18, 0, R*0.42, 0, TAU); ctx.fill();
-    // Ice Staff in right hand
     ctx.strokeStyle = '#bae6fd'; ctx.lineWidth = 3.5;
     ctx.beginPath(); ctx.moveTo(0, R*0.7); ctx.lineTo(R*1.55, R*0.7); ctx.stroke();
     ctx.fillStyle = '#7dd3fc';
     ctx.beginPath(); ctx.moveTo(R*1.8, R*0.7); ctx.lineTo(R*1.45, R*0.48); ctx.lineTo(R*1.45, R*0.92); ctx.closePath(); ctx.fill();
   } else if (u.heroId === 'shadow') {
-    // Dark shadowy aura & flames
     ctx.fillStyle = 'rgba(88, 28, 135, 0.55)';
     ctx.beginPath(); ctx.arc(-4, 0, R * 1.05, 0, TAU); ctx.fill();
-    // Obsidian demonic torso
     ctx.fillStyle = u.flash > 0 ? '#fff' : '#1e1b4b';
     ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 2.2;
     ctx.beginPath(); ctx.arc(0, 0, R * 0.88, 0, TAU); ctx.fill(); ctx.stroke();
-    // Curved crimson horns
     ctx.strokeStyle = '#f87171'; ctx.lineWidth = 3.5;
     ctx.beginPath(); ctx.moveTo(2, -R*0.6); ctx.quadraticCurveTo(R*0.7, -R*1.2, R*1.15, -R*0.75); ctx.stroke();
     ctx.beginPath(); ctx.moveTo(2, R*0.6); ctx.quadraticCurveTo(R*0.7, R*1.2, R*1.15, R*0.75); ctx.stroke();
-    // Glowing red eyes & fiery hands
     ctx.fillStyle = '#ef4444';
     ctx.beginPath(); ctx.arc(R*0.42, -5, 3, 0, TAU); ctx.arc(R*0.42, 5, 3, 0, TAU); ctx.fill();
     ctx.fillStyle = '#c084fc';
     ctx.beginPath(); ctx.arc(R*0.95, -R*0.55, 5, 0, TAU); ctx.arc(R*0.95, R*0.55, 5, 0, TAU); ctx.fill();
+  } else if (u.heroId === 'venom') {
+    ctx.fillStyle = 'rgba(132, 204, 22, 0.28)';
+    ctx.beginPath(); ctx.arc(0, 0, R * 1.15, 0, TAU); ctx.fill();
+    ctx.strokeStyle = '#4d7c0f'; ctx.lineWidth = 6; ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(-R * 0.5, 0);
+    ctx.quadraticCurveTo(-R * 1.1, Math.sin(gameTime * 7) * 9, -R * 1.55, Math.cos(gameTime * 7) * 6);
+    ctx.stroke();
+    ctx.fillStyle = u.flash > 0 ? '#fff' : '#3f6212';
+    ctx.strokeStyle = '#a3e635'; ctx.lineWidth = 2.4;
+    ctx.beginPath(); ctx.arc(0, 0, R * 0.88, 0, TAU); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = '#bef264'; ctx.lineWidth = 2.5;
+    for (const s of [-1, 1]) {
+      ctx.beginPath();
+      ctx.moveTo(-R * 0.2, s * R * 0.65); ctx.lineTo(-R * 0.7, s * R * 1.1);
+      ctx.moveTo(R * 0.2, s * R * 0.65); ctx.lineTo(R * 0.05, s * R * 1.12);
+      ctx.stroke();
+    }
+    ctx.fillStyle = '#fde047';
+    ctx.beginPath(); ctx.arc(R * 0.44, -5, 3, 0, TAU); ctx.arc(R * 0.44, 5, 3, 0, TAU); ctx.fill();
+    ctx.strokeStyle = '#d9f99d'; ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(R * 0.75, -4); ctx.lineTo(R * 1.25, -7);
+    ctx.moveTo(R * 0.75, 4); ctx.lineTo(R * 1.25, 7);
+    ctx.stroke();
   }
 
   ctx.restore();
 
-  // HP & Mana bar above hero
   const barCol = u.side === 'rad' ? '#22c55e' : '#ef4444';
   drawUnitBar(u.x, u.y - u.r - 18, 52, 6, u.hp / u.maxHp, barCol);
   drawUnitBar(u.x, u.y - u.r - 11, 52, 4, u.mana / u.maxMana, '#3b82f6');
@@ -2245,9 +2771,32 @@ function drawHeroModel(u) {
     ctx.strokeStyle = '#facc15'; ctx.lineWidth = 2;
     ctx.beginPath(); ctx.arc(u.x, u.y - u.r - 24, 6, gameTime * 6, gameTime * 6 + 4.5); ctx.stroke();
   }
+  if (u.freezeFieldT > 0) {
+    drawUnitBar(u.x, u.y + u.r + 10, 56, 5, u.freezeFieldT / 6.0, '#38bdf8');
+  } else if (u.requiemT > 0) {
+    drawUnitBar(u.x, u.y + u.r + 10, 56, 5, 1 - u.requiemT / 1.5, '#c084fc');
+  }
 }
 
-// Pure Canvas 2D Lane Creep Models with Real Weapons (NO text/icons on body!)
+function drawWardModel(u) {
+  const R = u.r;
+  const col = u.side === 'rad' ? '#a3e635' : '#f87171';
+  ctx.save();
+  ctx.translate(u.x, u.y);
+  ctx.fillStyle = '#1a2e05'; ctx.strokeStyle = col; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.arc(0, 0, R, 0, TAU); ctx.fill(); ctx.stroke();
+  ctx.rotate(u.facing);
+  ctx.strokeStyle = '#65a30d'; ctx.lineWidth = 5; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(-4, 0); ctx.lineTo(R * 0.95, 0); ctx.stroke();
+  ctx.fillStyle = u.flash > 0 ? '#fff' : '#84cc16';
+  ctx.beginPath(); ctx.ellipse(R * 0.9, 0, 7, 5, 0, 0, TAU); ctx.fill();
+  ctx.fillStyle = '#fde047';
+  ctx.beginPath(); ctx.arc(R * 1.05, -2.5, 1.8, 0, TAU); ctx.arc(R * 1.05, 2.5, 1.8, 0, TAU); ctx.fill();
+  ctx.restore();
+  drawUnitBar(u.x, u.y - R - 10, 32, 4.5, u.hp / u.maxHp, col);
+  drawUnitBar(u.x, u.y + R + 4, 28, 3, u.life / u.maxLife, '#fde047');
+}
+
 function drawCreepModel(u) {
   const col = u.side === 'rad' ? '#22c55e' : '#ef4444';
   const dark = u.side === 'rad' ? '#14532d' : '#7f1d1d';
@@ -2256,19 +2805,16 @@ function drawCreepModel(u) {
   ctx.translate(u.x, u.y);
   ctx.rotate(u.facing);
 
-  // Body
   ctx.fillStyle = u.flash > 0 ? '#fff' : dark;
   ctx.strokeStyle = col; ctx.lineWidth = 2;
   ctx.beginPath(); ctx.arc(0, 0, R, 0, TAU); ctx.fill(); ctx.stroke();
 
   if (u.kind === 'sword') {
-    // Shield on left, Sword on right
     ctx.fillStyle = '#cbd5e1'; ctx.strokeStyle = col; ctx.lineWidth = 1.5;
     ctx.beginPath(); ctx.arc(R * 0.55, -R * 0.72, R * 0.45, -1.2, 1.2); ctx.fill(); ctx.stroke();
     ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 3;
     ctx.beginPath(); ctx.moveTo(R * 0.3, R * 0.65); ctx.lineTo(R * 1.6, R * 0.45); ctx.stroke();
   } else if (u.kind === 'archer') {
-    // Quiver of arrows on back + Bow in front
     ctx.fillStyle = '#92400e';
     ctx.fillRect(-R * 0.95, -5, 7, 10);
     ctx.strokeStyle = '#fde047'; ctx.lineWidth = 1.4;
@@ -2276,24 +2822,20 @@ function drawCreepModel(u) {
     ctx.strokeStyle = '#d97706'; ctx.lineWidth = 2.5;
     ctx.beginPath(); ctx.arc(R * 0.65, 0, R * 0.75, -1.1, 1.1); ctx.stroke();
   } else if (u.kind === 'mage') {
-    // Magic Staff with glowing orb
     ctx.strokeStyle = '#a78bfa'; ctx.lineWidth = 2.8;
     ctx.beginPath(); ctx.moveTo(0, R * 0.65); ctx.lineTo(R * 1.5, R * 0.65); ctx.stroke();
     ctx.fillStyle = '#c084fc';
     ctx.beginPath(); ctx.arc(R * 1.6, R * 0.65, 4.5, 0, TAU); ctx.fill();
   } else if (u.kind === 'lancer') {
-    // Long Spear + Waving Banner Flag on back
     ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 2.6;
     ctx.beginPath(); ctx.moveTo(-R * 0.3, R * 0.65); ctx.lineTo(R * 2.0, R * 0.45); ctx.stroke();
     ctx.fillStyle = '#f8fafc';
     ctx.beginPath(); ctx.moveTo(R*2.25, R*0.42); ctx.lineTo(R*1.85, R*0.28); ctx.lineTo(R*1.85, R*0.62); ctx.closePath(); ctx.fill();
-    // Banner flag behind
     ctx.strokeStyle = '#facc15'; ctx.lineWidth = 2;
     ctx.beginPath(); ctx.moveTo(-R * 0.5, 0); ctx.lineTo(-R * 1.55, 0); ctx.stroke();
     ctx.fillStyle = u.side === 'rad' ? '#4ade80' : '#f87171';
     ctx.beginPath(); ctx.moveTo(-R*0.8, 0); ctx.lineTo(-R*1.5, -9 + Math.sin(gameTime * 8) * 3); ctx.lineTo(-R*1.5, 7 + Math.sin(gameTime * 8) * 3); ctx.closePath(); ctx.fill();
   } else if (u.kind === 'dagger') {
-    // Small dagger minion
     ctx.strokeStyle = '#f8fafc'; ctx.lineWidth = 2.2;
     ctx.beginPath(); ctx.moveTo(R*0.4, R*0.5); ctx.lineTo(R*1.4, R*0.3); ctx.stroke();
   }
@@ -2310,7 +2852,6 @@ function drawNeutralModel(u) {
   ctx.fillStyle = u.flash > 0 ? '#fff' : '#292524';
   ctx.strokeStyle = u.col; ctx.lineWidth = 2.5;
   ctx.beginPath(); ctx.arc(0, 0, R, 0, TAU); ctx.fill(); ctx.stroke();
-  // Horns & claws
   ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 2.5;
   ctx.beginPath(); ctx.moveTo(R*0.3, -R*0.65); ctx.lineTo(R*1.05, -R*0.95); ctx.moveTo(R*0.3, R*0.65); ctx.lineTo(R*1.05, R*0.95); ctx.stroke();
   ctx.fillStyle = '#facc15';
@@ -2326,7 +2867,6 @@ function renderMinimap() {
   mmCtx.fillStyle = '#0a141f';
   mmCtx.fillRect(0, 0, S, S);
 
-  // Rivers & Lakes on minimap
   for (const rv of rivers) {
     mmCtx.strokeStyle = '#1d6fa5'; mmCtx.lineWidth = Math.max(1.5, rv.width * k);
     mmCtx.beginPath();
@@ -2340,18 +2880,15 @@ function renderMinimap() {
     mmCtx.closePath(); mmCtx.fill();
   }
 
-  // Diagonal lane
   mmCtx.strokeStyle = '#475569'; mmCtx.lineWidth = 7;
   mmCtx.beginPath(); mmCtx.moveTo(0, S); mmCtx.lineTo(S, 0); mmCtx.stroke();
 
-  // Jungle camps
   for (const cp of camps) {
     const alive = cp.creeps.some(c => !c.dead);
     mmCtx.fillStyle = alive ? (cp.tier === 'ancient' ? '#ef4444' : '#facc15') : 'rgba(148,163,184,0.3)';
     mmCtx.beginPath(); mmCtx.arc(cp.x * k, cp.y * k, cp.tier === 'ancient' ? 3.2 : 2.3, 0, TAU); mmCtx.fill();
   }
 
-  // Structures
   for (const st of structures) {
     if (st.dead) continue;
     mmCtx.fillStyle = st.side === 'rad' ? '#22c55e' : '#ef4444';
@@ -2359,14 +2896,16 @@ function renderMinimap() {
     mmCtx.fillRect(st.x * k - sz/2, st.y * k - sz/2, sz, sz);
   }
 
-  // Creeps & Heroes
   for (const u of units) {
     if (u.dead || u.isNeutral) continue;
-    mmCtx.fillStyle = u.isPlayer ? '#ffffff' : (u.side === 'rad' ? '#4ade80' : '#f87171');
-    mmCtx.beginPath(); mmCtx.arc(u.x * k, u.y * k, u.isHero ? 3.6 : 1.5, 0, TAU); mmCtx.fill();
+    mmCtx.fillStyle = u.isPlayer ? '#ffffff' : u.isWard ? '#a3e635' : (u.side === 'rad' ? '#4ade80' : '#f87171');
+    mmCtx.beginPath(); mmCtx.arc(u.x * k, u.y * k, u.isHero ? 3.6 : u.isWard ? 2.0 : 1.5, 0, TAU); mmCtx.fill();
+    if (u.trueSightT > 0) {
+      mmCtx.strokeStyle = '#fde047'; mmCtx.lineWidth = 1.4;
+      mmCtx.beginPath(); mmCtx.arc(u.x * k, u.y * k, 5.5, 0, TAU); mmCtx.stroke();
+    }
   }
 
-  // Camera viewport box
   const vw = cv.width * k, vh = cv.height * k;
   mmCtx.strokeStyle = 'rgba(255,255,255,0.85)'; mmCtx.lineWidth = 1.2;
   mmCtx.strokeRect(cam.x * k - vw/2, cam.y * k - vh/2, vw, vh);
@@ -2413,7 +2952,8 @@ function updateHudImmediate() {
   $('xpFill').style.width = `${clamp(player.xp / player.xpNext * 100, 0, 100)}%`;
 
   let extra = `⚔ ${player.dmg} · 🛡 ${player.armor.toFixed(1)} · 👟 ${Math.round(player.speed)}`;
-  if (player.heroId === 'shadow') extra += ` · 💀 ${player.souls}/20`;
+  if (player.heroId === 'shadow') extra += ` · 💀 ${player.souls}/${shadowMaxSouls(player)}`;
+  if (player.heroId === 'venom') extra += ` · 🐍 ${units.filter(u => !u.dead && u.isWard && u.owner === player).length}/10`;
   $('subStats').textContent = extra;
 
   $('clockTxt').textContent = fmtClock(gameTime);
@@ -2449,7 +2989,7 @@ function updateHudImmediate() {
   }
 }
 
-// ===== Talent Tree Modal (Never re-renders inside game loop, 4 ways to close!) =====
+// ===== Talent Tree Modal =====
 function openTalentModal() {
   if (!player) return;
   renderTalentModal();
@@ -2564,7 +3104,6 @@ function finishLayoutEdit(save) {
   paused = false;
 }
 
-// Window-level pointer listeners for smooth, non-freezing HUD drag
 window.addEventListener('pointerdown', e => {
   if (!layoutEditing) return;
   const w = e.target.closest('.hud-widget');
@@ -2588,17 +3127,20 @@ window.addEventListener('pointercancel', () => { dragWidget = null; });
 function showAttrTooltip(clientX, clientY) {
   if (!player) return;
   const t = $('tooltip');
+  const pVal = player.def.attr === 'STR' ? player.str : player.def.attr === 'AGI' ? player.agi : player.int;
+  const innateText = typeof player.def.innateDesc === 'function' ? player.def.innateDesc(player) : player.def.innateDesc;
   t.innerHTML = `
     <h4>${player.def.name} · ${player.def.attrName} (${player.def.element})</h4>
     <div class="tt-sub">${player.def.peak}</div>
     <div class="tt-row"><span>STR: <b>${player.str.toFixed(1)}</b></span><span>AGI: <b>${player.agi.toFixed(1)}</b></span><span>INT: <b>${player.int.toFixed(1)}</b></span></div>
-    <div class="tt-row"><span>Sát thương: <b>${player.dmg}</b></span><span>Giáp: <b>${getEffectiveArmor(player).toFixed(1)}</b></span></div>
-    <div class="tt-row"><span>Tốc đánh: <b>${Math.round(player.attackSpeed)}</b></span><span>Kháng phép: <b>${Math.round(player.magicRes*100)}%</b></span></div>
+    <div class="tt-row"><span>Base Dmg: <b>${player.baseAttackDmg}</b> (+${Math.round(pVal)} từ ${player.def.attr})</span><span>Tổng Dmg: <b>${player.dmg}</b></span></div>
+    <div class="tt-row"><span>Giáp: <b>${getEffectiveArmor(player).toFixed(1)}</b></span><span>Tốc đánh: <b>${Math.round(player.attackSpeed)}</b></span></div>
+    <div class="tt-row"><span>Tầm đánh: <b>${player.range}</b> (Trụ: ${TOWER_RANGE})</span><span>Kháng phép: <b>${Math.round(player.magicRes*100)}%</b></span></div>
     <div style="margin-top:6px;padding-top:6px;border-top:1px solid rgba(255,255,255,0.12);color:#fde047;">
-      <b>${player.def.innateName}:</b> ${player.def.innateDesc}
+      <b>${player.def.innateName}:</b> ${innateText}
     </div>`;
-  t.style.left = Math.min(window.innerWidth - 295, Math.max(10, clientX + 14)) + 'px';
-  t.style.top = Math.min(window.innerHeight - 210, Math.max(10, clientY + 14)) + 'px';
+  t.style.left = Math.min(window.innerWidth - 310, Math.max(10, clientX + 14)) + 'px';
+  t.style.top = Math.min(window.innerHeight - 230, Math.max(10, clientY + 14)) + 'px';
   t.classList.remove('hidden');
 }
 function hideTooltip() { $('tooltip').classList.add('hidden'); }
@@ -2614,6 +3156,9 @@ function startMatch() {
   gameTime = 0; waveNum = 0; nextWaveT = 1.5;
   radKills = 0; direKills = 0;
   gameOver = false; paused = false; targetingSkill = null;
+  skillHold.active = false;
+  $('skillJoyPad').classList.add('hidden');
+  $('cancelSkillBtn').classList.add('hidden');
 
   player = createHero(selectedHeroId, 'rad', true);
   const otherIds = Object.keys(HERO_DEFS).filter(id => id !== selectedHeroId);
@@ -2643,6 +3188,7 @@ function buildHeroSelect() {
   grid.innerHTML = '';
   for (const id of Object.keys(HERO_DEFS)) {
     const h = HERO_DEFS[id];
+    const startHp = Math.round(h.baseHp + h.str * 5);
     const card = document.createElement('button');
     card.type = 'button';
     card.className = 'hero-card' + (id === selectedHeroId ? ' sel' : '');
@@ -2652,7 +3198,7 @@ function buildHeroSelect() {
       <p>${h.desc}</p>
       <div class="hero-meta">
         <div>• ${h.peak}</div>
-        <div>• Tầm đánh: ${h.range} · Nội tại: ${h.innateName.split(' ')[0]}</div>
+        <div>• Máu Lv1: ${startHp} · Tầm đánh: ${h.range} (Trụ: ${TOWER_RANGE})</div>
       </div>`;
     card.addEventListener('click', () => { selectedHeroId = id; buildHeroSelect(); });
     grid.appendChild(card);
@@ -2668,14 +3214,14 @@ function handleCanvasTapOrClick(sx, sy, button) {
   if (!running || paused || layoutEditing || gameOver || !player || player.dead) return;
   const wp = screenToWorld(sx, sy);
 
-  // If targeting a skill
   if (targetingSkill) {
     if (button === 2) { targetingSkill = null; updateTargetHint(); return; }
-    executeSkill(player, targetingSkill, wp.x, wp.y, null);
+    const sk = player.def.skills[targetingSkill];
+    const snap = resolveAimSnap(player, sk, wp.x, wp.y);
+    executeSkill(player, targetingSkill, wp.x, wp.y, snap.aimTarget, snap.aimTree);
     return;
   }
 
-  // Right click on PC: attack enemy under cursor or move there
   if (button === 2) {
     let clicked = null, bd = 46;
     for (const u of units) {
@@ -2704,7 +3250,6 @@ cv.addEventListener('pointerdown', e => {
   if (e.pointerType === 'mouse') {
     handleCanvasTapOrClick(e.clientX, e.clientY, e.button);
   } else {
-    // Touch: if targeting skill, cast at tapped position
     if (targetingSkill) {
       handleCanvasTapOrClick(e.clientX, e.clientY, 0);
       return;
@@ -2717,6 +3262,11 @@ window.addEventListener('pointermove', e => {
   mouse.x = e.clientX; mouse.y = e.clientY;
   const wp = screenToWorld(e.clientX, e.clientY);
   mouse.wx = wp.x; mouse.wy = wp.y;
+
+  if (skillHold.active && e.pointerId === skillHold.ptrId) {
+    updateSkillHold(e);
+    return;
+  }
   if (moveStick.active && e.pointerId === moveStick.ptrId) {
     moveStick.x = e.clientX; moveStick.y = e.clientY;
   }
@@ -2726,13 +3276,16 @@ window.addEventListener('pointermove', e => {
   }
 });
 window.addEventListener('pointerup', e => {
+  if (skillHold.active && e.pointerId === skillHold.ptrId) {
+    endSkillHold(e, false);
+    return;
+  }
   if (moveStick.active && e.pointerId === moveStick.ptrId) moveStick.active = false;
   if (attackHold.active && e.pointerId === attackHold.ptrId) {
     attackHold.active = false;
     $('atkBtn').classList.remove('holding');
     if (player && !player.dead && !paused && !layoutEditing) {
       if (attackHold.moved) {
-        // Released on target on screen
         const wp = screenToWorld(e.clientX, e.clientY);
         let best = null, bd = 90;
         for (const u of units) {
@@ -2748,15 +3301,18 @@ window.addEventListener('pointerup', e => {
         }
         if (best) { player.target = best; player.moveTarget = null; }
       } else {
-        // Simple tap: attack nearest enemy
         const tgt = findNearestEnemy(player, 680);
         if (tgt) { player.target = tgt; player.moveTarget = null; }
       }
     }
   }
 });
+window.addEventListener('pointercancel', e => {
+  if (skillHold.active && e.pointerId === skillHold.ptrId) endSkillHold(e, true);
+  if (moveStick.active && e.pointerId === moveStick.ptrId) moveStick.active = false;
+  if (attackHold.active && e.pointerId === attackHold.ptrId) { attackHold.active = false; $('atkBtn').classList.remove('holding'); }
+});
 
-// Attack button (press-hold-drag-release OR tap)
 $('atkBtn').addEventListener('pointerdown', e => {
   if (layoutEditing) return;
   e.stopPropagation();
@@ -2764,10 +3320,16 @@ $('atkBtn').addEventListener('pointerdown', e => {
   $('atkBtn').classList.add('holding');
 });
 
-// Skill & Plus buttons
+// Skill buttons: press-hold-drag in compact local area + Cancel button!
 for (const k of ['q','w','e','r']) {
   const K = k.toUpperCase();
-  $('btn' + K).addEventListener('click', e => { if (layoutEditing) return; e.stopPropagation(); trySkillPress(k); });
+  const btnEl = $('btn' + K);
+  btnEl.addEventListener('pointerdown', e => {
+    if (layoutEditing || e.button === 2) return;
+    e.stopPropagation();
+    e.preventDefault();
+    beginSkillHold(k, e, btnEl);
+  });
   $('plus' + K).addEventListener('click', e => { if (layoutEditing) return; e.stopPropagation(); upgradeSkill(player, k); });
 }
 $('btnD').addEventListener('click', e => { if (layoutEditing) return; e.stopPropagation(); trySkillPress('d'); });
@@ -2780,12 +3342,10 @@ $('lvBadge').addEventListener('pointerenter', () => { showExpRange = true; });
 $('lvBadge').addEventListener('pointerleave', () => { showExpRange = false; });
 $('lvBadge').addEventListener('click', e => { if (layoutEditing) return; e.stopPropagation(); openTalentModal(); });
 
-// Talent Modal 4-way close
 $('talentCloseX').addEventListener('click', closeTalentModal);
 $('talentCloseBtn').addEventListener('click', closeTalentModal);
 $('talentModal').addEventListener('click', e => { if (e.target === $('talentModal')) closeTalentModal(); });
 
-// Minimap smooth gliding pan
 function panMinimap(e) {
   if (layoutEditing) return;
   const r = mmCv.getBoundingClientRect();
@@ -2811,7 +3371,6 @@ $('camCenterBtn').addEventListener('click', e => {
   if (player) { cam.tx = player.x; cam.ty = player.y; }
 });
 
-// Top-right buttons & Settings
 $('pauseBtn').addEventListener('click', e => { if (layoutEditing) return; e.stopPropagation(); openSettings(); });
 $('settingsBtn').addEventListener('click', e => { if (layoutEditing) return; e.stopPropagation(); openSettings(); });
 $('settingsCloseX').addEventListener('click', closeSettings);
@@ -2862,11 +3421,11 @@ $('backMenuBtn').addEventListener('click', () => {
 $('playBtn').addEventListener('click', startMatch);
 $('replayBtn').addEventListener('click', startMatch);
 
-// Keyboard
 window.addEventListener('keydown', e => {
   keys[e.code] = true;
   if (!running) return;
   if (e.code === 'Escape') {
+    if (skillHold.active) { endSkillHold(null, true); return; }
     if (layoutEditing) { finishLayoutEdit(false); return; }
     if (!$('talentModal').classList.contains('hidden')) { closeTalentModal(); return; }
     if (!$('settingsModal').classList.contains('hidden')) { closeSettings(); return; }
@@ -2919,7 +3478,6 @@ function loop(ts) {
     if (!paused && !layoutEditing && !gameOver) {
       updateSim(realDt);
     }
-    // Smooth camera gliding (works even while paused/panning minimap!)
     if (cam.locked && player) {
       cam.tx = player.x; cam.ty = player.y;
     }
