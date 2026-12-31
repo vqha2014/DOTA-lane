@@ -309,6 +309,56 @@
   .score-dire { color: #f87171; }
   #waveInfo { color: var(--gold); }
 
+  /* Respawn Countdown Banner, Dead Vignette & Hero Respawn Strip */
+  #deadVignette {
+    position: fixed; inset: 0; pointer-events: none; z-index: 9;
+    background: radial-gradient(circle at 50% 50%, rgba(15, 23, 42, 0.14) 40%, rgba(127, 29, 29, 0.52) 100%);
+    backdrop-filter: saturate(0.35);
+    -webkit-backdrop-filter: saturate(0.35);
+  }
+  #deadStrip {
+    position: fixed; top: 44px; left: 50%; transform: translateX(-50%);
+    pointer-events: none; z-index: 12;
+    display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap;
+    max-width: 92vw;
+  }
+  .dead-pill {
+    display: flex; align-items: center; gap: 6px;
+    padding: 3px 10px; border-radius: 999px;
+    background: rgba(9, 14, 28, 0.88); border: 1.5px solid #ef4444;
+    font-size: 0.72rem; font-weight: 800; color: #f8fafc;
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.5);
+  }
+  .dead-pill.rad { border-color: #22c55e; }
+  .dead-pill.dire { border-color: #ef4444; }
+  .dead-pill .dp-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+  .dead-pill .dp-time { color: #fde047; font-variant-numeric: tabular-nums; }
+  #respawnBanner {
+    position: fixed; top: 86px; left: 50%; transform: translateX(-50%);
+    pointer-events: none; z-index: 24;
+    min-width: 220px; padding: 12px 22px 13px; border-radius: 14px;
+    background: rgba(11, 17, 30, 0.92); border: 2px solid #ef4444;
+    box-shadow: 0 10px 32px rgba(0, 0, 0, 0.72), 0 0 24px rgba(239, 68, 68, 0.35);
+    display: flex; flex-direction: column; align-items: center; gap: 4px;
+  }
+  #respawnLbl {
+    font-size: 0.74rem; font-weight: 900; letter-spacing: 0.14em; color: #fca5a5;
+  }
+  #respawnSec {
+    font-size: 2rem; font-weight: 900; line-height: 1.05; color: #fde047;
+    font-variant-numeric: tabular-nums; text-shadow: 0 2px 10px rgba(250, 204, 21, 0.45);
+  }
+  .respawn-bar {
+    width: 100%; height: 6px; border-radius: 999px; margin-top: 4px;
+    background: rgba(255, 255, 255, 0.14); overflow: hidden;
+  }
+  #respawnFill {
+    height: 100%; width: 100%;
+    background: linear-gradient(90deg, #ef4444, #facc15);
+    transition: width 0.08s linear;
+  }
+  #wHeroStatus.is-dead { filter: grayscale(0.75) opacity(0.85); }
+
   /* Top-Right Controls */
   #wTopRight { right: 14px; top: 14px; display: flex; gap: 8px; }
   .icon-btn {
@@ -619,12 +669,19 @@
 
 <!-- HUD -->
 <div id="hudLayer" class="hidden">
+  <div id="deadVignette" class="hidden"></div>
   <div id="topInfo">
     <span class="score-rad" id="radScore">RADIANT 0</span>
     <span id="matchFmtHud">1v1</span>
     <span id="clockTxt">00:00</span>
     <span id="waveInfo">WAVE 1</span>
     <span class="score-dire" id="direScore">0 DIRE</span>
+  </div>
+  <div id="deadStrip" class="hidden"></div>
+  <div id="respawnBanner" class="hidden">
+    <div id="respawnLbl">RESPAWNING IN</div>
+    <div id="respawnSec">0.0s</div>
+    <div class="respawn-bar"><div id="respawnFill"></div></div>
   </div>
 
   <!-- Top-Left: Attr + LV + HP/Mana -->
@@ -865,6 +922,9 @@ const SFX = (() => {
     blink: () => tone(780, 1520, 0.11, 'sine', 0.075),
     rage: () => tone(120, 42, 0.28, 'sawtooth', 0.12),
     slam: () => tone(170, 48, 0.22, 'square', 0.11),
+    fire: () => tone(210, 72, 0.26, 'sawtooth', 0.095),
+    wings: () => tone(340, 760, 0.18, 'triangle', 0.085),
+    dragon: () => { tone(160, 88, 0.34, 'sawtooth', 0.11); setTimeout(() => tone(320, 540, 0.24, 'triangle', 0.09), 90); },
     cancel: () => tone(260, 160, 0.09, 'sine', 0.05),
     lvl: () => [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => tone(f, f * 1.02, 0.15, 'triangle', 0.09), i * 65)),
     die: () => tone(380, 45, 0.55, 'sawtooth', 0.12),
@@ -970,8 +1030,11 @@ const I18N = {
     tClickHint: (k, n, m) => `[${k}] ${n}: ${m} (Left-click · Right-click / Esc to cancel)`,
     mTree: 'Pick a LIVING TREE directly in range',
     mLine: 'Pick a STRAIGHT-LINE direction',
+    mCone: 'Pick a CONE direction',
     mUnit: 'Pick an ENEMY TARGET',
+    mAtk: 'Pick an ENEMY UNIT or TOWER to attack',
     mGround: 'Pick a GROUND LOCATION',
+    basicAtkName: 'Basic Attack',
     msgCanceled: 'Skill canceled',
     msgBusy: 'Already casting a skill!',
     msgNotLeveled: k => `Level up ${k} first!`,
@@ -984,6 +1047,8 @@ const I18N = {
     msgTalentUnlock: lv => `Talent Lv ${lv} unlocked! Click LV badge or press T.`,
     msgRespawn: () => 'You have respawned!',
     msgDied: s => `You were slain! Respawning in ${s}s`,
+    respawningIn: 'RESPAWNING IN',
+    deadTag: 'DEAD',
     msgWave30: n => `WAVE ${n}: All 4 creep types deployed!`,
     msgSuper: side => `${side} destroyed Tier 2 Tower! SUPER CREEPS unlocked!`,
     msgMega: side => `${side} destroyed Tier 3 Tower! MEGA CREEPS unlocked!`,
@@ -1010,14 +1075,17 @@ const I18N = {
     interrupted: 'INTERRUPTED!',
     chargeInterrupted: 'CHARGE CANCELED!',
     miss: 'MISS!',
+    uphillMiss: 'UPHILL MISS!',
     slowed: 'SLOWED!',
+    wingsName: 'Wings',
     attrPeak: {
       rock: 'Strongest Mid · Sub Late · Attack + Magic',
       ice: 'Strongest Early · Sub Mid · Pure Caster',
       shadow: 'Strongest Late · Sub Mid · Balanced Marksman',
       venom: 'Strongest Early · Sub Mid · Toxic DPS & Zoning',
       light: 'Strongest Late · Sub Mid · High-Speed Melee',
-      rage: 'Strongest Mid · Sub Late · AoE Initiator & Bruiser'
+      rage: 'Strongest Mid · Sub Late · AoE Initiator & Bruiser',
+      dragon: 'Strongest Mid-Late · Hybrid Fighter, Aura & AoE Caster'
     },
     heroDesc: {
       rock: 'Colossal stone warrior. Throws stunning boulders, reflects damage with stone armor, uproots trees for splash cleave, and grows larger for % STR.',
@@ -1025,16 +1093,18 @@ const I18N = {
       shadow: 'Shadow entity harvesting souls. Stacks steady late-game attack damage, strips enemy armor, and channels a fearsome soul shockwave.',
       venom: 'Toxic creature of plague. Fires a piercing line gale that slows & weakens all enemy damage, bites for True Sight, plants snake wards, and spreads contagion.',
       light: 'Blindingly fast melee blade master. Fires blinding lightning, blinks with haste, surges attack & move speed, and triggers double-strike flashes.',
-      rage: 'Furious melee juggernaut. Charges a straight-line stun rush, leaps to stun then slow, blasts an empowering shockwave, and slams foes repeatedly.'
+      rage: 'Furious melee juggernaut. Charges a straight-line stun rush, leaps to stun then slow, blasts an empowering shockwave, and slams foes repeatedly.',
+      dragon: 'Draconic warlord. Breathes widening flames that weaken all enemy damage, lays toxic attack-slowing pools, radiates slow & armor-shred aura, sprouts wings to fly over obstacles, and summons an orbiting Eastern Dragon.'
     },
-    heroElem: { rock: 'Stone', ice: 'Ice', shadow: 'Shadow', venom: 'Venom', light: 'Light', rage: 'Fury' },
+    heroElem: { rock: 'Stone', ice: 'Ice', shadow: 'Shadow', venom: 'Venom', light: 'Light', rage: 'Fury', dragon: 'Dragonfire' },
     innateDesc: {
       rock: h => { const lv = h ? h.lv : 1; return `Every 1 STR grants +${(0.18+0.018*(lv-1)).toFixed(3)}% Magic Res (cap ${Math.min(60,34+lv*1.3).toFixed(0)}%) and every 10 STR grants +${(0.35+0.06*(lv-1)).toFixed(2)} Armor. Scales each level.`; },
       ice: h => { const lv = h ? h.lv : 1; return `Increases Mana Regen by +${Math.round(35+lv*5)}% and Spell Damage Amp by +${(lv*1.25).toFixed(1)}%. Scales each level.`; },
       shadow: h => { const lv = h ? h.lv : 1, per = 1.4+0.11*(lv-1), cap = 12+Math.floor(lv/2), cur = h ? h.souls : 0; return `Each lasthit grants +${per.toFixed(2)} Damage (max ${cap} stacks, current ${cur}/${cap} = +${Math.round(cur*per)} dmg). Lose 4 stacks on death.`; },
       venom: h => { const lv = h ? h.lv : 1; return `Every basic attack, skill, or Plague Ward shot applies 5s magic DPS = ${30+(lv-1)}% attack damage (+1%/lv), slowing and stacking up to 4×.`; },
       light: h => { const lv = h ? h.lv : 1; return `Every 10 Move Speed grants +${(0.28+0.03*(lv-1)).toFixed(3)} Agility (current +${(h?h.innateAgiBonus||0:0).toFixed(1)} AGI → AS, Armor & Damage).`; },
-      rage: h => { const lv = h ? h.lv : 1; return `More STR grants Armor (+${(0.48+0.065*(lv-1)).toFixed(2)}/10 STR, now +${(h?h.colossalArmor||0:1.4).toFixed(1)}) and +AoE to all skills (+${(3.0+0.35*(lv-1)).toFixed(2)}/10 STR, total +${Math.round(h?h.aoeBonus||0:9)} AoE).`; }
+      rage: h => { const lv = h ? h.lv : 1; return `More STR grants Armor (+${(0.48+0.065*(lv-1)).toFixed(2)}/10 STR, now +${(h?h.colossalArmor||0:1.4).toFixed(1)}) and +AoE to all skills (+${(3.0+0.35*(lv-1)).toFixed(2)}/10 STR, total +${Math.round(h?h.aoeBonus||0:9)} AoE).`; },
+      dragon: h => { const lv = h ? h.lv : 1; const pct = Math.round(155 + 20 * ((lv - 1) / 19)); return `Active (D): Sprout dragon wings for 5.5s (CD 12s, 0 Mana), moving at ${pct}% speed (155%→175% by level) and flying unobstructed through all trees, rocks, units & structures.`; }
     }
   },
   vi: {
@@ -1126,8 +1196,11 @@ const I18N = {
     tClickHint: (k, n, m) => `[${k}] ${n}: ${m} (Click trái · Chuột phải / Esc để hủy)`,
     mTree: 'Chọn TRỰC TIẾP 1 CÂY trong tầm',
     mLine: 'Chọn HƯỚNG bắn hàng dọc',
+    mCone: 'Chọn HƯỚNG phun hình nón',
     mUnit: 'Chọn 1 MỤC TIÊU ĐỊCH',
+    mAtk: 'Chọn 1 LÍNH, TƯỚNG hoặc TRỤ để đánh thường',
     mGround: 'Chọn VỊ TRÍ ĐẤT',
+    basicAtkName: 'Đánh thường',
     msgCanceled: 'Đã hủy chiêu',
     msgBusy: 'Đang thi triển chiêu!',
     msgNotLeveled: k => `Chưa nâng chiêu ${k}!`,
@@ -1140,6 +1213,8 @@ const I18N = {
     msgTalentUnlock: lv => `Đã mở khóa Talent Lv ${lv}! Bấm ô LV hoặc phím T.`,
     msgRespawn: () => 'Bạn đã hồi sinh!',
     msgDied: s => `Bạn đã bị hạ gục! Hồi sinh sau ${s}s`,
+    respawningIn: 'HỒI SINH SAU',
+    deadTag: 'ĐÃ CHẾT',
     msgWave30: n => `WAVE ${n}: Cả 4 loại lính xuất trận!`,
     msgSuper: side => `${side} phá Trụ 2! Mở khóa SUPER CREEP!`,
     msgMega: side => `${side} phá Trụ 3! Mở khóa MEGA CREEP!`,
@@ -1166,14 +1241,17 @@ const I18N = {
     interrupted: 'BỊ NGẮT CHIÊU!',
     chargeInterrupted: 'BỊ NGẮT GỒNG!',
     miss: 'TRƯỢT!',
+    uphillMiss: 'TRƯỢT ĐỒI!',
     slowed: 'LÀM CHẬM!',
+    wingsName: 'Mọc Cánh',
     attrPeak: {
       rock: 'Khỏe nhất Mid · Phụ Late · Đánh thường + Phép',
       ice: 'Khỏe nhất Early · Phụ Mid · Chuyên Phép',
       shadow: 'Khỏe nhất Late · Phụ Mid · Xạ thủ linh hồn cân bằng',
       venom: 'Khỏe nhất Early · Phụ Mid · Chuyên Phép & Cấu Rỉa DPS',
       light: 'Khỏe nhất Late · Phụ Mid · Cận chiến siêu tốc',
-      rage: 'Khỏe nhất Mid · Phụ Late · Mở giao tranh & Khống chế AoE'
+      rage: 'Khỏe nhất Mid · Phụ Late · Mở giao tranh & Khống chế AoE',
+      dragon: 'Khỏe nhất Mid-Late · Đấu sĩ đa năng, Aura & Phép AoE'
     },
     heroDesc: {
       rock: 'Chiến binh người đá khổng lồ. Quăng đá lở gây choáng, bật giáp phản sát thương, nhổ cây làm vũ khí đánh lan và hóa to tăng % STR.',
@@ -1181,16 +1259,18 @@ const I18N = {
       shadow: 'Thực thể bóng tối thu thập linh hồn. Tích stack tăng sát thương tay ổn định về cuối trận, trừ giáp địch và vận sóng linh hồn gây hoảng sợ.',
       venom: 'Sinh vật độc tố nguy hiểm. Phun luồng sóng độc theo hàng dọc làm chậm và giảm sát thương địch, cắn độc lấy tầm nhìn chuẩn, dựng cọc rắn độc và gieo dịch bệnh lan rộng.',
       light: 'Kiếm sĩ ánh sáng cận chiến tốc độ cực cao. Bắn tia sét làm mù và chậm địch, dịch chuyển chớp nhoáng tăng tốc, kích tốc đánh và chém đôi tia chớp.',
-      rage: 'Quái thú cuồng nộ cận chiến. Gồng húc thẳng theo đường dọc gây choáng mọi kẻ địch trên đường đi, nhảy đập làm choáng rồi làm chậm, nổ sóng sung kích cường hóa bản thân và nhấc địch đập liên tục xuống đất.'
+      rage: 'Quái thú cuồng nộ cận chiến. Gồng húc thẳng theo đường dọc gây choáng mọi kẻ địch trên đường đi, nhảy đập làm choáng rồi làm chậm, nổ sóng sung kích cường hóa bản thân và nhấc địch đập liên tục xuống đất.',
+      dragon: 'Chiến binh Long Hỏa. Khạc lửa hình nón giảm mọi loại sát thương địch, thả vùng độc giảm tốc đánh, tỏa aura trừ tốc chạy & giáp, mọc cánh bay xuyên mọi vật cản và triệu hồi Rồng phương Đông xoay quanh cường hóa cực mạnh.'
     },
-    heroElem: { rock: 'Đá', ice: 'Băng', shadow: 'Bóng Tối', venom: 'Độc Tố', light: 'Ánh Sáng', rage: 'Cuồng Nộ' },
+    heroElem: { rock: 'Đá', ice: 'Băng', shadow: 'Bóng Tối', venom: 'Độc Tố', light: 'Ánh Sáng', rage: 'Cuồng Nộ', dragon: 'Long Hỏa' },
     innateDesc: {
       rock: h => { const lv = h ? h.lv : 1; return `Mỗi 1 STR tăng +${(0.18+0.018*(lv-1)).toFixed(3)}% Kháng Phép (tối đa ${Math.min(60,34+lv*1.3).toFixed(0)}%) và mỗi 10 STR tặng +${(0.35+0.06*(lv-1)).toFixed(2)} Giáp. Càng lên cấp càng cứng cáp.`; },
       ice: h => { const lv = h ? h.lv : 1; return `Tăng +${Math.round(35+lv*5)}% hiệu quả hồi Mana và +${(lv*1.25).toFixed(1)}% Khuếch đại Sát thương Phép. Mạnh dần theo từng cấp độ.`; },
       shadow: h => { const lv = h ? h.lv : 1, per = 1.4+0.11*(lv-1), cap = 12+Math.floor(lv/2), cur = h ? h.souls : 0; return `Mỗi lasthit nhận +${per.toFixed(2)} Sát thương (tối đa ${cap} stack, hiện tại ${cur}/${cap} = +${Math.round(cur*per)} dmg). Mất 4 stack khi chết.`; },
       venom: h => { const lv = h ? h.lv : 1; return `Mỗi đòn đánh thường, chiêu thức hoặc phát bắn từ Plague Ward gây DPS phép 5s = ${30+(lv-1)}% sát thương đánh thường (+1%/cấp), làm chậm và cộng dồn tối đa 4 stack.`; },
       light: h => { const lv = h ? h.lv : 1; return `Mỗi 10 Tốc chạy tăng +${(0.28+0.03*(lv-1)).toFixed(3)} Agility (hiện tại +${(h?h.innateAgiBonus||0:0).toFixed(1)} AGI → tăng Tốc đánh, Giáp và Sát thương).`; },
-      rage: h => { const lv = h ? h.lv : 1; return `Càng nhiều STR càng nhiều Giáp (+${(0.48+0.065*(lv-1)).toFixed(2)}/10 STR, hiện +${(h?h.colossalArmor||0:1.4).toFixed(1)}) và +AoE cho mọi chiêu (+${(3.0+0.35*(lv-1)).toFixed(2)}/10 STR, tổng hiện +${Math.round(h?h.aoeBonus||0:9)} AoE).`; }
+      rage: h => { const lv = h ? h.lv : 1; return `Càng nhiều STR càng nhiều Giáp (+${(0.48+0.065*(lv-1)).toFixed(2)}/10 STR, hiện +${(h?h.colossalArmor||0:1.4).toFixed(1)}) và +AoE cho mọi chiêu (+${(3.0+0.35*(lv-1)).toFixed(2)}/10 STR, tổng hiện +${Math.round(h?h.aoeBonus||0:9)} AoE).`; },
+      dragon: h => { const lv = h ? h.lv : 1; const pct = Math.round(155 + 20 * ((lv - 1) / 19)); return `Kích hoạt (D): Mọc cánh trong 5.5s (CD 12s, 0 Mana), chạy nhanh ${pct}% (155%→175% theo cấp) và bay xuyên qua mọi thứ (cây, đá, trụ, lính, tướng).`; }
     }
   }
 };
@@ -1231,7 +1311,7 @@ const HERO_DEFS = {
     skills: {
       q: { name: 'Avalanche', type: 'ground', maxLv: 4, range: 520, radius: 165, cd: [14,13,12,11], mana: [75,85,95,105], desc: 'Target vùng đất: Ném loạt đá lở gây 80/130/180/235 (+0.9×STR) sát thương phép và làm choáng 1.2/1.4/1.6/1.8s.' },
       w: { name: 'Stone Guard', type: 'self', maxLv: 4, cd: [15,14,13,12], mana: [55,60,65,70], desc: 'Bản thân: +8/12/16/21 Giáp và phản lại 24%/32%/40%/48% sát thương trong 4.5s.' },
-      e: { name: 'Tree Grab', type: 'tree', maxLv: 4, range: 290, cd: [13,11,9,7], mana: [40,40,40,40], desc: 'BẮT BUỘC target trực tiếp vào 1 cái cây trong tầm: Nhổ cây làm vũ khí trong 10s, +18/30/44/60 Sát thương và đánh lan 55% trong bán kính 175.' },
+      e: { name: 'Tree Grab', type: 'tree', maxLv: 4, range: 205, hits: [6,7,8,10], cd: [13,11,9,7], mana: [40,40,40,40], desc: 'BẮT BUỘC target trực tiếp vào 1 cái cây ở gần (tầm 205): Nhổ cây làm vũ khí trong 6/7/8/10 đòn đánh thường, +18/30/44/60 Sát thương và đánh lan 55% bán kính 175. Khi đang cầm cây, chiêu đổi thành Tree Throw để ném cây gây sát thương & làm chậm diện rộng.' },
       r: { name: 'Grow', type: 'passive', maxLv: 3, reqLv: [6,12,18], desc: 'Chiêu cuối (Nội tại): To lớn hơn mỗi cấp, thêm đá bay quanh, +12%/20%/30% STR và +15/30/48 Sát thương.' }
     },
     talents: [
@@ -1371,11 +1451,37 @@ const HERO_DEFS = {
       { lv: 12, a: { text: 'Onslaught +100 Dmg & +0.5s Stun', apply: h => { h.tMod.qDmg = (h.tMod.qDmg||0) + 100; h.tMod.qStun = (h.tMod.qStun||0) + 0.5; } }, b: { text: 'Shockwave +45 AoE & +15% Spell Dmg', apply: h => { h.tMod.eAoe = (h.tMod.eAoe||0) + 45; h.tMod.eSpell = (h.tMod.eSpell||0) + 0.15; } } },
       { lv: 15, a: { text: 'Pulverize +1 lần đập', apply: h => { h.tMod.rSlams = (h.tMod.rSlams||0) + 1; } }, b: { text: '+480 Max HP', apply: h => { h.bonusHp += 480; } } }
     ]
+  },
+  dragon: {
+    id: 'dragon', name: 'Dragon', attr: 'STR', attrName: 'Strength', element: 'Long Hỏa', color: '#fb7185',
+    peak: 'Khỏe nhất Mid-Late · Đấu sĩ đa năng, Aura & Phép AoE',
+    desc: 'Chiến binh Long Hỏa. Khạc lửa hình nón giảm mọi loại sát thương địch, thả vùng độc giảm tốc đánh, tỏa aura trừ tốc chạy & giáp, mọc cánh bay xuyên mọi vật cản và triệu hồi Rồng phương Đông xoay quanh.',
+    innateName: 'Dragon Wings (Kích hoạt D — Tăng theo cấp)',
+    innateDesc: h => {
+      const lv = h ? h.lv : 1;
+      const pct = Math.round(155 + 20 * ((lv - 1) / 19));
+      return `Kích hoạt (D): Mọc cánh trong 5.5s (CD 12s, 0 Mana), di chuyển tốc độ ${pct}% (155%→175% theo cấp) và đi xuyên mọi thứ.`;
+    },
+    innateActive: true,
+    innateCd: 12,
+    baseHp: 585, baseMana: 175, baseDmg: 20, baseArmor: 2.5, baseSpeed: 294, range: 165, bat: 1.56,
+    str: 28, agi: 13, int: 16, strG: 4.0, agiG: 1.3, intG: 1.8,
+    skills: {
+      q: { name: 'Breath Fire', type: 'cone', maxLv: 4, range: 620, length: 620, startW: 76, endW: 192, cd: [11,10,9,8], mana: [70,80,90,100], desc: 'Định hướng hình nón (càng xa càng to): Phun sóng lửa gây 90/150/215/285 (+0.95×STR) sát thương phép và giảm 22%/28%/34%/40% mọi loại sát thương mục tiêu gây ra cho mọi thứ trong 6.5s.' },
+      w: { name: 'Nethertoxin', type: 'ground', maxLv: 4, range: 580, radius: 175, cd: [13,12,11,10], mana: [65,75,85,95], desc: 'Target vùng đất: Tạo vũng độc trong 6s gây 38/60/84/112 (+0.42×STR) DPS phép và giảm 35/55/75/95 Attack Speed của kẻ địch bên trong.' },
+      e: { name: 'Wyrm Presence', type: 'passive', maxLv: 4, radius: 480, desc: 'Nội tại (Aura 480 + AoE): Tỏa uy áp giảm 10%/15%/20%/25% Tốc chạy và trừ 2.5/4.0/5.5/7.0 Giáp kẻ địch xung quanh.' },
+      r: { name: 'Imperial Dragon', type: 'self', maxLv: 3, reqLv: [6,12,18], cd: [44,38,32], mana: [110,145,180], desc: 'Nội tại khi nâng: +15/20/25 AoE. Kích hoạt (10/12/14s): Triệu hồi Rồng Việt Nam xoay quanh bản thân, tăng +25%/50%/75% Dmg đánh thường, +25%/35%/45% Spell Dmg, +10%/15%/20% Spell Amp và thêm +20/30/45 AoE.' }
+    },
+    talents: [
+      { lv: 10, a: { text: '+14 STR', apply: h => { h.bonusStr += 14; } }, b: { text: 'Breath Fire -12% Enemy Dmg', apply: h => { h.tMod.qRed = (h.tMod.qRed||0) + 0.12; } } },
+      { lv: 12, a: { text: 'Nethertoxin +45 DPS & -25 AS', apply: h => { h.tMod.wDps = (h.tMod.wDps||0) + 45; h.tMod.wAs = (h.tMod.wAs||0) + 25; } }, b: { text: 'Wyrm Presence -3.5 Armor', apply: h => { h.tMod.eArm = (h.tMod.eArm||0) + 3.5; } } },
+      { lv: 15, a: { text: 'Imperial Dragon +4s Duration', apply: h => { h.tMod.rDur = (h.tMod.rDur||0) + 4; } }, b: { text: '+500 Max HP', apply: h => { h.bonusHp += 500; } } }
+    ]
   }
 };
 
 // ===== World Geography (Winding Rivers, Organic Lakes, Solid Trees & Rocks, 12 Distant Jungle Camps) =====
-let rivers = [], lakes = [], trees = [], rocks = [], camps = [];
+let rivers = [], lakes = [], trees = [], rocks = [], camps = [], highGrounds = [];
 
 function makeSeededRand(seed) {
   let s = seed >>> 0;
@@ -1463,15 +1569,62 @@ function pointInWater(x, y, pad = 0) {
 
 function buildStructuresLayout() {
   return [
-    { side: 'rad', tier: 0, isAncient: true, ...lanePt(0.03), hp: 3800, r: 54 },
+    { side: 'rad', tier: 0, isAncient: true, ...lanePt(0.03), hp: 7200, r: 58 },
     { side: 'rad', tier: 3, ...lanePt(0.14), hp: 2200, r: 34 },
     { side: 'rad', tier: 2, ...lanePt(0.26), hp: 1800, r: 32 },
     { side: 'rad', tier: 1, ...lanePt(0.39), hp: 1500, r: 30 },
     { side: 'dire', tier: 1, ...lanePt(0.61), hp: 1500, r: 30 },
     { side: 'dire', tier: 2, ...lanePt(0.74), hp: 1800, r: 32 },
     { side: 'dire', tier: 3, ...lanePt(0.86), hp: 2200, r: 34 },
-    { side: 'dire', tier: 0, isAncient: true, ...lanePt(0.97), hp: 3800, r: 54 }
+    { side: 'dire', tier: 0, isAncient: true, ...lanePt(0.97), hp: 7200, r: 58 }
   ];
+}
+
+function buildHighGrounds() {
+  highGrounds = [];
+  const radBase = lanePt(0.045);
+  const direBase = lanePt(0.955);
+  const specs = [
+    // Both Ancient bases sit on grand raised High Ground fortresses with stairs facing down-lane
+    { x: radBase.x, y: radBase.y, rx: 315, ry: 315, isBase: true, side: 'rad', stairs: [-Math.PI / 4], seed: 101 },
+    { x: direBase.x, y: direBase.y, rx: 315, ry: 315, isBase: true, side: 'dire', stairs: [3 * Math.PI / 4], seed: 102 },
+    // 6 Jungle High Ground plateaus (3 symmetrical dry pairs overlooking jungle clearings)
+    { x: 920,  y: 2180, rx: 190, ry: 145, isBase: false, side: 'rad',  stairs: [0.35, -2.75], seed: 201 },
+    { x: 3280, y: 2020, rx: 190, ry: 145, isBase: false, side: 'dire', stairs: [-2.79, 0.39], seed: 202 },
+    { x: 1780, y: 960,  rx: 185, ry: 140, isBase: false, side: 'rad',  stairs: [1.1, -1.95],  seed: 203 },
+    { x: 2420, y: 3240, rx: 185, ry: 140, isBase: false, side: 'dire', stairs: [-2.04, 1.19], seed: 204 },
+    { x: 1950, y: 2950, rx: 175, ry: 130, isBase: false, side: 'rad',  stairs: [-0.8, 2.35],  seed: 205 },
+    { x: 2250, y: 1250, rx: 175, ry: 130, isBase: false, side: 'dire', stairs: [2.34, -0.79], seed: 206 }
+  ];
+  for (const sp of specs) {
+    const rr = makeSeededRand(sp.seed * 733);
+    const n = sp.isBase ? 20 : 14;
+    const pts = [];
+    const rot = sp.isBase ? -Math.PI / 4 : (rr() - 0.5) * 0.9;
+    const p1 = rr() * TAU, p2 = rr() * TAU;
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * TAU;
+      const wob = sp.isBase ? (1 + 0.04 * Math.sin(a * 4)) : (1 + 0.11 * Math.sin(a * 2 + p1) + 0.07 * Math.cos(a * 3 + p2));
+      const lx = Math.cos(a) * sp.rx * wob;
+      const ly = Math.sin(a) * sp.ry * wob;
+      const rx = lx * Math.cos(rot) - ly * Math.sin(rot);
+      const ry = lx * Math.sin(rot) + ly * Math.cos(rot);
+      pts.push({ x: sp.x + rx, y: sp.y + ry });
+    }
+    highGrounds.push({ ...sp, rot, maxR: Math.max(sp.rx, sp.ry) * 1.16, pts });
+  }
+}
+
+function getElevation(x, y) {
+  for (let i = 0; i < highGrounds.length; i++) {
+    const hg = highGrounds[i];
+    const dx = x - hg.x, dy = y - hg.y;
+    if (dx * dx + dy * dy > hg.maxR * hg.maxR) continue;
+    const c = Math.cos(-hg.rot), s = Math.sin(-hg.rot);
+    const lx = dx * c - dy * s, ly = dx * s + dy * c;
+    if ((lx * lx) / (hg.rx * hg.rx) + (ly * ly) / (hg.ry * hg.ry) <= 1.0) return 1;
+  }
+  return 0;
 }
 
 function buildJungleCamps(structList) {
@@ -1614,31 +1767,33 @@ function getAbyssTreeSprite(tr) {
       g.ellipse(Math.cos(a) * 28 * s, 5 * s + Math.sin(a) * 18 * s, rr, rr * 0.72, a, 0, TAU);
       g.fill(); g.stroke();
     }
-    // Trunk
-    g.shadowBlur = 0;
-    g.fillStyle = '#5a3a1e';
-    g.fillRect(-4.5 * s, -15 * s, 9 * s, 25 * s);
-    g.fillStyle = '#805530';
-    g.fillRect(-2 * s, -14 * s, 2.5 * s, 22 * s);
-    // Multi-lobe glowing neon-green canopy (exact Abyss drawGroves clusters!)
-    g.shadowColor = '#39ff6a'; g.shadowBlur = 16;
-    g.fillStyle = 'rgba(57, 255, 106, 0.85)';
-    const clusters = [
-      [0, -26 * s, 17 * s],
-      [-13.5 * s, -18 * s, 12 * s],
-      [13.5 * s, -18 * s, 12 * s],
-      [0, -37 * s, 10.5 * s]
-    ];
-    for (const [ox, oy, rr] of clusters) {
-      g.beginPath(); g.arc(ox, oy, rr, 0, TAU); g.fill();
-    }
-    // Inner leaf highlight for extra depth
-    g.shadowBlur = 0;
-    g.fillStyle = 'rgba(175, 255, 195, 0.48)';
-    g.beginPath(); g.arc(-4 * s, -31 * s, 8 * s, 0, TAU); g.fill();
-    g.beginPath(); g.arc(4 * s, -40 * s, 4.8 * s, 0, TAU); g.fill();
+    drawAbyssTreeBody(g, s);
     g.restore();
   });
+}
+
+// Identical Abyss forest tree body (trunk + glowing 4-lobe neon-green canopy) WITHOUT perimeter stones!
+function drawAbyssTreeBody(g, s) {
+  g.shadowBlur = 0;
+  g.fillStyle = '#5a3a1e';
+  g.fillRect(-4.5 * s, -15 * s, 9 * s, 25 * s);
+  g.fillStyle = '#805530';
+  g.fillRect(-2 * s, -14 * s, 2.5 * s, 22 * s);
+  g.shadowColor = '#39ff6a'; g.shadowBlur = 16 * Math.min(1, s);
+  g.fillStyle = 'rgba(57, 255, 106, 0.85)';
+  const clusters = [
+    [0, -26 * s, 17 * s],
+    [-13.5 * s, -18 * s, 12 * s],
+    [13.5 * s, -18 * s, 12 * s],
+    [0, -37 * s, 10.5 * s]
+  ];
+  for (const [ox, oy, rr] of clusters) {
+    g.beginPath(); g.arc(ox, oy, rr, 0, TAU); g.fill();
+  }
+  g.shadowBlur = 0;
+  g.fillStyle = 'rgba(175, 255, 195, 0.48)';
+  g.beginPath(); g.arc(-4 * s, -31 * s, 8 * s, 0, TAU); g.fill();
+  g.beginPath(); g.arc(4 * s, -40 * s, 4.8 * s, 0, TAU); g.fill();
 }
 
 function buildForestAndRocks(structList) {
@@ -1647,26 +1802,31 @@ function buildForestAndRocks(structList) {
   decos = [];
   lanePebbles = [];
   const r = makeSeededRand(20261230);
-  const MIN_GAP = 72;
+  const MIN_GAP = 56;
 
   function canPlace(x, y, rad) {
-    if (x < 160 || x > WORLD - 160 || y < 160 || y > WORLD - 160) return false;
+    if (x < 145 || x > WORLD - 145 || y < 145 || y > WORLD - 145) return false;
     if (distToLane(x, y) < 252 + rad) return false;
     if (dist(x, y, 260, WORLD - 260) < 420 || dist(x, y, WORLD - 260, 260) < 420) return false;
     for (const st of structList) if (dist(x, y, st.x, st.y) < 170 + rad) return false;
-    for (const cp of camps) if (dist(x, y, cp.x, cp.y) < 155 + rad) return false;
-    if (pointInWater(x, y, rad + 16)) return false;
+    for (const cp of camps) if (dist(x, y, cp.x, cp.y) < 150 + rad) return false;
+    // Keep Ancient base High Grounds clear and keep jungle High Ground ramp entries walkable
+    for (const hg of highGrounds) {
+      if (hg.isBase && dist(x, y, hg.x, hg.y) < hg.maxR + rad + 20) return false;
+      if (!hg.isBase && dist(x, y, hg.x, hg.y) < Math.min(hg.rx, hg.ry) * 0.72) return false;
+    }
+    if (pointInWater(x, y, rad + 14)) return false;
     for (const t of trees) if (dist(x, y, t.x, t.y) < t.r + rad + MIN_GAP) return false;
     for (const rk of rocks) if (dist(x, y, rk.x, rk.y) < rk.r + rad + MIN_GAP) return false;
     return true;
   }
 
   // First guarantee handy Abyss trees along both edges of the diagonal lane (great for Rock's Tree Grab!)
-  for (let i = 0; i < 16; i++) {
-    const t = 0.14 + (i / 15) * 0.72;
+  for (let i = 0; i < 20; i++) {
+    const t = 0.13 + (i / 19) * 0.74;
     const base = lanePt(t);
     for (const side of [-1, 1]) {
-      const off = 290 + r() * 48;
+      const off = 285 + r() * 52;
       const x = base.x + side * off * 0.707;
       const y = base.y + side * off * 0.707;
       const rad = 24 + r() * 6;
@@ -1676,22 +1836,22 @@ function buildForestAndRocks(structList) {
     }
   }
 
-  // Fill jungle trees across both sides
-  for (let i = 0; i < 700 && trees.length < 138; i++) {
-    const x = rand(180, WORLD - 180);
-    const y = rand(180, WORLD - 180);
-    const rad = 24 + r() * 8;
+  // Denser jungle forest across both sides (more trees!)
+  for (let i = 0; i < 1250 && trees.length < 196; i++) {
+    const x = rand(155, WORLD - 155);
+    const y = rand(155, WORLD - 155);
+    const rad = 23 + r() * 8;
     if (canPlace(x, y, rad)) {
       trees.push({ id: trees.length, x, y, r: rad, alive: true, respawnT: 0, shade: r() });
     }
   }
 
-  // 2 Abyss rock styles: 'crystal' (faceted hexagon) & 'pillar' (concentric rune stone)
-  for (let i = 0; i < 360 && rocks.length < 56; i++) {
-    const x = rand(200, WORLD - 200);
-    const y = rand(200, WORLD - 200);
+  // Denser Abyss 2-style rocks ('crystal' & 'pillar') across the jungle
+  for (let i = 0; i < 680 && rocks.length < 88; i++) {
+    const x = rand(165, WORLD - 165);
+    const y = rand(165, WORLD - 165);
     const kind = r() < 0.56 ? 'crystal' : 'pillar';
-    const rad = kind === 'crystal' ? (24 + r() * 14) : (26 + r() * 14);
+    const rad = kind === 'crystal' ? (23 + r() * 14) : (25 + r() * 14);
     if (canPlace(x, y, rad)) {
       const palIdx = (x + y < WORLD) ? (r() < 0.5 ? 1 : 2) : (r() < 0.65 ? 0 : 1);
       rocks.push({ x, y, r: rad, kind, v: Math.floor(r() * 3), palIdx });
@@ -1728,7 +1888,7 @@ let selectedHeroId = 'rock';
 let running = false, paused = false, layoutEditing = false, gameOver = false;
 let gameTime = 0, waveNum = 0, nextWaveT = 2;
 let radKills = 0, direKills = 0;
-let units = [], structures = [], projectiles = [], effects = [], floatTexts = [], galeWaves = [];
+let units = [], structures = [], projectiles = [], effects = [], floatTexts = [], galeWaves = [], fireCones = [], hazardPools = [], thrownTrees = [];
 let heroes = [], player = null, enemyHero = null;
 let nextUid = 1;
 
@@ -1741,11 +1901,10 @@ const keys = {};
 const mouse = { x: 0, y: 0, wx: 0, wy: 0 };
 let targetingSkill = null; // PC keyboard / tap click-to-cast mode
 let showExpRange = false;
-let attackHold = { active: false, ptrId: null, sx: 0, sy: 0, cx: 0, cy: 0, moved: false };
 let moveStick = { active: false, ptrId: null, ox: 0, oy: 0, x: 0, y: 0 };
 let skillHold = {
   active: false, key: null, ptrId: null, ptrType: 'mouse',
-  ox: 0, oy: 0, knobX: 0, knobY: 0, moved: false, startTs: 0,
+  ox: 0, oy: 0, knobX: 0, knobY: 0, moved: false, startTs: 0, wasTargetingAtk: false,
   overCancel: false, aimWx: 0, aimWy: 0, aimTarget: null, aimTree: null
 };
 
@@ -1778,7 +1937,7 @@ function createHero(defId, side, isPlayer, opts) {
     lifesteal: 0, cdr: 0, spellAmp: 0,
     souls: 0,
     stoneGuardT: 0, stoneArmor: 0, stoneReflect: 0,
-    treeT: 0, treeDmg: 0,
+    treeHits: 0, treeMaxHits: 0, treeDmg: 0, treeLv: 0,
     frenzyT: 0, frenzyAs: 0, frenzyMs: 0,
     blinkMsT: 0, blinkMs: 0,
     surgeT: 0, surgeAs: 0, surgeMs: 0,
@@ -1789,10 +1948,11 @@ function createHero(defId, side, isPlayer, opts) {
     rageBuffT: 0, rageBuffAoe: 0, rageBuffDmg: 0, rageBuffSpell: 0,
     aoeBonus: 0, colossalArmor: 0,
     onslaught: null, leapState: null, pulverize: null, liftZ: 0, postStunSlow: null,
+    wingsT: 0, dragonUltT: 0, dragonUltLv: 0, spellDmgMult: 1, netherAsSlow: 0, netherAsT: 0, breathDebuff: null,
     stunT: 0, rootT: 0, slowT: 0, slowAmt: 0, fearT: 0, fearX: 0, fearY: 0,
     razeStacks: 0, razeStackT: 0,
     atkCd: 0, target: null, moveTarget: null,
-    dead: false, respawnT: 0, flash: 0,
+    dead: false, respawnT: 0, respawnMax: 0, flash: 0,
     hp: 100, maxHp: 100, mana: 100, maxMana: 100
   };
   recalcHero(h, true);
@@ -1834,6 +1994,7 @@ function recalcHero(h, fill) {
   if (h.blinkMsT > 0) spd *= (1 + h.blinkMs);
   if (h.surgeT > 0) spd *= (1 + h.surgeMs);
   if (h.echoMsT > 0) spd *= (1 + h.echoMs);
+  if (h.wingsT > 0) spd *= (1.55 + 0.20 * ((h.lv - 1) / 19)); // Exact 155% -> 175% speed!
   if (h.freezeFieldT > 0) spd *= 0.70;
   if (h.slowT > 0) spd *= (1 - h.slowAmt);
   h.speed = spd;
@@ -1876,9 +2037,10 @@ function recalcHero(h, fill) {
     h.spellAmp = 0.0125 * h.lv;
   }
 
-  // Scaling Innate: Rage (Colossal) -> STR grants Armor + AoE bonus for all skills
+  // Scaling Innate: Rage (Colossal) & Dragon R (Imperial Dragon) AoE, Spell Dmg & Spell Amp
   h.aoeBonus = 0;
   h.colossalArmor = 0;
+  h.spellDmgMult = 1;
   if (h.heroId === 'rage') {
     h.colossalArmor = (str / 10) * (0.48 + 0.065 * (h.lv - 1));
     h.aoeBonus = (str / 10) * (3.0 + 0.35 * (h.lv - 1));
@@ -1887,18 +2049,32 @@ function recalcHero(h, fill) {
     h.aoeBonus += h.rageBuffAoe;
     h.spellAmp += h.rageBuffSpell;
   }
+  if (h.heroId === 'dragon' && h.skLv.r > 0) {
+    // Passive AoE bonus as soon as R is leveled (+15 / +20 / +25 AoE)
+    h.aoeBonus += [0, 15, 20, 25][h.skLv.r];
+  }
+  if (h.heroId === 'dragon' && h.dragonUltT > 0) {
+    const rlv = h.dragonUltLv || h.skLv.r || 1;
+    h.aoeBonus += [0, 20, 30, 45][rlv];
+    h.spellDmgMult = 1 + [0, 0.25, 0.35, 0.45][rlv];
+    h.spellAmp += [0, 0.10, 0.15, 0.20][rlv];
+  }
 
   // Exact 1 Primary Stat = +1 Base Damage
   const primaryStat = d.attr === 'STR' ? str : d.attr === 'AGI' ? agi : intel;
   h.baseAttackDmg = Math.round(d.baseDmg + primaryStat * 1.0);
   let dmg = h.baseAttackDmg + h.bonusDmg;
   if (h.heroId === 'rock' && h.skLv.r > 0) dmg += [0, 15, 30, 48][h.skLv.r];
-  if (h.heroId === 'rock' && h.treeT > 0) dmg += h.treeDmg;
+  if (h.heroId === 'rock' && h.treeHits > 0) dmg += h.treeDmg;
   if (h.rageBuffT > 0) dmg += h.rageBuffDmg;
   // Balanced Shadow Necromastery
   if (h.heroId === 'shadow') {
     h.souls = Math.min(h.souls, shadowMaxSouls(h));
     dmg += h.souls * shadowSoulDmg(h);
+  }
+  if (h.heroId === 'dragon' && h.dragonUltT > 0) {
+    const rlv = h.dragonUltLv || h.skLv.r || 1;
+    dmg *= (1 + [0, 0.25, 0.50, 0.75][rlv]);
   }
   h.dmg = Math.round(dmg);
 
@@ -2069,8 +2245,42 @@ function getEffectiveArmor(u) {
     if (!o.dead && o.isHero && o.heroId === 'shadow' && o.skLv.e > 0 && o.side !== u.side && dist2(u.x, u.y, o.x, o.y) < 520 * 520) {
       arm -= ([0, 2, 3.5, 5, 6.5][o.skLv.e] + (o.tMod.eArm || 0));
     }
+    if (!o.dead && o.isHero && o.heroId === 'dragon' && o.skLv.e > 0 && o.side !== u.side) {
+      const auraR = 480 + (o.aoeBonus || 0);
+      if (dist2(u.x, u.y, o.x, o.y) < auraR * auraR) {
+        arm -= ([0, 2.5, 4.0, 5.5, 7.0][o.skLv.e] + (o.tMod.eArm || 0));
+      }
+    }
   }
   return arm;
+}
+
+function getEffectiveSpeed(u) {
+  let spd = u.speed || 0;
+  let auraSlow = 0;
+  for (const o of heroes) {
+    if (!o.dead && o.heroId === 'dragon' && o.skLv.e > 0 && o.side !== u.side) {
+      const auraR = 480 + (o.aoeBonus || 0);
+      if (dist2(u.x, u.y, o.x, o.y) < auraR * auraR) {
+        auraSlow = Math.max(auraSlow, [0, 0.10, 0.15, 0.20, 0.25][o.skLv.e]);
+      }
+    }
+  }
+  if (auraSlow > 0) spd *= (1 - auraSlow);
+  return Math.max(70, spd);
+}
+
+function getEffectiveAtkInterval(u) {
+  const base = u.atkInterval || 1.3;
+  if (u.netherAsT > 0 && u.netherAsSlow > 0) {
+    if (u.isHero && u.def) {
+      const effAs = Math.max(30, (u.attackSpeed || 100) - u.netherAsSlow);
+      return Math.max(0.22, u.def.bat / (effAs / 100));
+    }
+    const effAs = Math.max(30, 100 - u.netherAsSlow);
+    return base * (100 / effAs);
+  }
+  return base;
 }
 
 function getMagicAmp(u) {
@@ -2184,17 +2394,25 @@ function applyDamage(target, rawDmg, type, source, isReflect) {
   if (target.isStructure && !isStructureVulnerable(target)) return 0;
 
   let dmg = rawDmg;
-  // Venom Q (Venomous Gale) reduces ALL outgoing damage dealt by the afflicted source
+  // Venom Q (Venomous Gale) & Dragon Q (Breath Fire) reduce ALL outgoing damage types dealt to EVERYTHING!
   if (source && source.galeDebuff && source.galeDebuff.t > 0) {
     dmg *= (1 - source.galeDebuff.dmgRed);
+  }
+  if (source && source.breathDebuff && source.breathDebuff.t > 0) {
+    dmg *= (1 - source.breathDebuff.dmgRed);
+  }
+  if (source && source.isWard && source.owner) {
+    if (source.owner.breathDebuff && source.owner.breathDebuff.t > 0) dmg *= (1 - source.owner.breathDebuff.dmgRed);
+    if (source.owner.galeDebuff && source.owner.galeDebuff.t > 0) dmg *= (1 - source.owner.galeDebuff.dmgRed);
   }
   if (type === 'phys') {
     const arm = getEffectiveArmor(target);
     const mult = arm >= 0 ? 1 - (0.055 * arm) / (1 + 0.055 * arm) : 1 + Math.min(0.65, -0.05 * arm);
     dmg *= mult;
   } else if (type === 'magic') {
+    const srcSpellMult = (source && source.isHero && source.spellDmgMult) ? source.spellDmgMult : 1;
     const srcAmp = (source && source.isHero && source.spellAmp) ? (1 + source.spellAmp) : 1;
-    dmg *= srcAmp * (1 - (target.magicRes || 0)) * getMagicAmp(target);
+    dmg *= srcSpellMult * srcAmp * (1 - (target.magicRes || 0)) * getMagicAmp(target);
   }
   dmg = Math.max(1, dmg);
   target.hp -= dmg;
@@ -2262,7 +2480,8 @@ function handleDeath(u, killer) {
     if (u.heroId === 'shadow') u.souls = Math.max(0, u.souls - 4);
     if (u.pulverize && u.pulverize.tgt) u.pulverize.tgt.liftZ = 0;
     u.respawnT = HERO_RESPAWN_BASE + u.lv * 0.7;
-    u.target = null; u.moveTarget = null; u.freezeFieldT = 0; u.requiemT = 0; u.onslaught = null; u.leapState = null; u.pulverize = null; u.liftZ = 0;
+    u.respawnMax = u.respawnT;
+    u.target = null; u.moveTarget = null; u.freezeFieldT = 0; u.requiemT = 0; u.onslaught = null; u.leapState = null; u.pulverize = null; u.liftZ = 0; u.wingsT = 0; u.dragonUltT = 0; u.treeHits = 0; u.treeMaxHits = 0;
     if (u.side === 'rad') direKills++; else radKills++;
     // Distribute Hero kill EXP (split evenly if 2 enemy heroes are both inside EXP_RANGE)
     const killXp = 140 + u.lv * 35;
@@ -2275,7 +2494,7 @@ function handleDeath(u, killer) {
     } else if (realK && realK.isHero && !realK.dead && realK.side !== u.side) {
       grantExp(realK, killXp);
     }
-    if (u === player) showToast(T().msgDied(Math.ceil(u.respawnT)));
+    if (u === player) { showToast(T().msgDied(Math.ceil(u.respawnT))); updateHudImmediate(); }
     return;
   }
 
@@ -2310,15 +2529,49 @@ function handleDeath(u, killer) {
   }
 }
 
-// ===== Skill Casting & Compact Hold-Aim System =====
+// ===== Skill Casting, Tree Throw Swap & Compact Hold-Aim System (Skills + Basic Attack) =====
+const TREE_THROW_SKILL = {
+  name: 'Tree Throw', type: 'ground', maxLv: 4, range: 720, radius: 215,
+  cd: [0.35, 0.35, 0.35, 0.35], mana: [0, 0, 0, 0], isTreeThrow: true,
+  desc: 'Ném luôn cái cây đang cầm tới mục tiêu, gây 100% sát thương đánh thường (+50/85/120/160 dmg thưởng) và làm chậm 35%/40%/45%/50% trong 3s quanh vùng nổ.'
+};
+
+function getActiveSkillDef(h, key) {
+  if (!h) return null;
+  if (key === 'atk') {
+    return { name: T().basicAtkName, type: 'attack', range: Math.max((h.range || 160) + 260, 560) };
+  }
+  if (key === 'e' && h.heroId === 'rock' && h.treeHits > 0) return TREE_THROW_SKILL;
+  return h.def ? h.def.skills[key] : null;
+}
+
+function issueAttackTarget(tgt) {
+  if (!player || player.dead || !tgt || tgt.dead) return false;
+  if (mpNet && mpNet.role === 'guest') {
+    const si = structures.indexOf(tgt);
+    const uid = si >= 0 ? (100000 + si) : tgt.uid;
+    mpSendGuestAction({ atkUid: uid });
+  } else {
+    player.target = tgt;
+    player.moveTarget = null;
+  }
+  effects.push({ kind: 'ring', x: tgt.x, y: tgt.y, r: (tgt.r || 18) + 12, col: '#ef4444', t: 0.24, max: 0.24 });
+  return true;
+}
+
 function canCastSkillNow(h, key, silent) {
   if (!h || h.dead) return false;
+  if (key === 'atk') return true;
   if (h.freezeFieldT > 0 || h.requiemT > 0 || h.onslaught || h.leapState || h.pulverize) { if (!silent) showToast(T().msgBusy); return false; }
   if (key === 'd') {
-    if (!silent) showToast(T().msgPassive(h.def.innateName));
-    return false;
+    if (!h.def.innateActive) {
+      if (!silent) showToast(T().msgPassive(h.def.innateName));
+      return false;
+    }
+    if (h.cd.d > 0) { if (!silent) showToast(T().msgCd(T().wingsName, h.cd.d.toFixed(1))); return false; }
+    return true;
   }
-  const sk = h.def.skills[key];
+  const sk = getActiveSkillDef(h, key);
   const lv = h.skLv[key];
   if (lv <= 0) { if (!silent) showToast(T().msgNotLeveled(key.toUpperCase())); return false; }
   if (sk.type === 'passive') { if (!silent) showToast(T().msgPassive(sk.name)); return false; }
@@ -2331,7 +2584,12 @@ function canCastSkillNow(h, key, silent) {
 function trySkillPress(key) {
   if (!player || player.dead || paused || layoutEditing || gameOver) return;
   if (!canCastSkillNow(player, key, false)) return;
-  const sk = player.def.skills[key];
+  if (key === 'd') {
+    targetingSkill = null;
+    executeSkill(player, 'd', player.x, player.y, null, null);
+    return;
+  }
+  const sk = getActiveSkillDef(player, key);
   if (sk.type === 'self') {
     targetingSkill = null;
     executeSkill(player, key, player.x, player.y, null, null);
@@ -2345,13 +2603,15 @@ function trySkillPress(key) {
 function updateTargetHint() {
   const el = $('targetHint');
   if (skillHold.active && player) {
-    const sk = player.def.skills[skillHold.key];
-    el.textContent = skillHold.overCancel ? T().tReleaseCancel : T().tHoldHint(skillHold.key.toUpperCase(), sk.name);
+    const sk = getActiveSkillDef(player, skillHold.key);
+    const lblKey = skillHold.key === 'atk' ? 'ATK' : skillHold.key.toUpperCase();
+    el.textContent = skillHold.overCancel ? T().tReleaseCancel : T().tHoldHint(lblKey, sk ? sk.name : '');
     el.classList.remove('hidden');
   } else if (targetingSkill && player) {
-    const sk = player.def.skills[targetingSkill];
-    const modeTxt = sk.type === 'tree' ? T().mTree : sk.type === 'line' ? T().mLine : sk.type === 'unit' ? T().mUnit : T().mGround;
-    el.textContent = T().tClickHint(targetingSkill.toUpperCase(), sk.name, modeTxt);
+    const sk = getActiveSkillDef(player, targetingSkill);
+    const lblKey = targetingSkill === 'atk' ? 'ATK' : targetingSkill.toUpperCase();
+    const modeTxt = sk.type === 'tree' ? T().mTree : sk.type === 'attack' ? T().mAtk : sk.type === 'cone' ? T().mCone : sk.type === 'line' ? T().mLine : sk.type === 'unit' ? T().mUnit : T().mGround;
+    el.textContent = T().tClickHint(lblKey, sk.name, modeTxt);
     el.classList.remove('hidden');
   } else {
     el.classList.add('hidden');
@@ -2360,12 +2620,28 @@ function updateTargetHint() {
     const b = $('btn' + k.toUpperCase());
     if (b) b.classList.toggle('targeting', targetingSkill === k || (skillHold.active && skillHold.key === k));
   }
+  const ab = $('atkBtn');
+  if (ab) ab.classList.toggle('holding', targetingSkill === 'atk' || (skillHold.active && skillHold.key === 'atk'));
 }
 
 function resolveAimSnap(h, sk, wx, wy) {
   let aimTarget = null, aimTree = null;
-  if (sk.type === 'unit') {
-    let bd = 140;
+  if (sk.type === 'attack') {
+    let bd = 155;
+    for (const u of units) {
+      if (u.dead || u.side === h.side) continue;
+      if (dist(h.x, h.y, u.x, u.y) > sk.range + 80) continue;
+      const d = dist(wx, wy, u.x, u.y);
+      if (d < bd) { bd = d; aimTarget = u; }
+    }
+    for (const st of structures) {
+      if (st.dead || st.side === h.side || !isStructureVulnerable(st)) continue;
+      if (dist(h.x, h.y, st.x, st.y) > sk.range + st.r + 80) continue;
+      const d = Math.max(0, dist(wx, wy, st.x, st.y) - st.r * 0.65);
+      if (d < bd) { bd = d; aimTarget = st; }
+    }
+  } else if (sk.type === 'unit' || sk.isTreeThrow) {
+    let bd = sk.isTreeThrow ? 105 : 140;
     for (const u of units) {
       if (u.dead || u.side === h.side) continue;
       if (dist(h.x, h.y, u.x, u.y) > sk.range + 45) continue;
@@ -2373,11 +2649,11 @@ function resolveAimSnap(h, sk, wx, wy) {
       if (d < bd) { bd = d; aimTarget = u; }
     }
   } else if (sk.type === 'tree') {
-    // Tight snap: player must genuinely aim at a living tree within Tree Grab range
-    let bd = 78;
+    // Tight snap: player must genuinely aim at a living tree within Tree Grab's short range
+    let bd = 72;
     for (const tr of trees) {
       if (!tr.alive) continue;
-      if (dist(h.x, h.y, tr.x, tr.y) > sk.range + tr.r + 18) continue;
+      if (dist(h.x, h.y, tr.x, tr.y) > sk.range + tr.r + 12) continue;
       const d = dist(wx, wy, tr.x, tr.y);
       if (d < bd) { bd = d; aimTree = tr; }
     }
@@ -2388,14 +2664,15 @@ function resolveAimSnap(h, sk, wx, wy) {
 function beginSkillHold(key, e, btnEl) {
   if (!running || paused || layoutEditing || gameOver || !player || player.dead) return;
   if (!canCastSkillNow(player, key, false)) return;
-  const sk = player.def.skills[key];
+  const sk = getActiveSkillDef(player, key);
   if (sk.type === 'self') {
     targetingSkill = null;
     executeSkill(player, key, player.x, player.y, null, null);
     return;
   }
 
-  // Start compact hold-aim right around the pressed skill button
+  // Start compact hold-aim right around the pressed skill or attack button
+  const wasTargetingAtk = (key === 'atk' && targetingSkill === 'atk');
   targetingSkill = null;
   const rect = btnEl.getBoundingClientRect();
   const ox = rect.left + rect.width / 2;
@@ -2406,8 +2683,11 @@ function beginSkillHold(key, e, btnEl) {
   let aimWy = player.y + Math.sin(player.facing) * (sk.range * 0.55);
   if (sk.type === 'tree') {
     // Do NOT auto-lock a distant tree — start aim directly ahead; user drags onto a real tree!
-    aimWx = player.x + Math.cos(player.facing) * 120;
-    aimWy = player.y + Math.sin(player.facing) * 120;
+    aimWx = player.x + Math.cos(player.facing) * 105;
+    aimWy = player.y + Math.sin(player.facing) * 105;
+  } else if (sk.type === 'attack') {
+    const ne = findNearestEnemy(player, sk.range);
+    if (ne) { aimWx = ne.x; aimWy = ne.y; }
   } else {
     const ne = findNearestEnemy(player, sk.range);
     if (ne && !ne.isStructure) { aimWx = ne.x; aimWy = ne.y; }
@@ -2416,7 +2696,7 @@ function beginSkillHold(key, e, btnEl) {
 
   skillHold = {
     active: true, key, ptrId: e.pointerId, ptrType: e.pointerType,
-    ox, oy, knobX: 0, knobY: 0, moved: false, startTs: performance.now(),
+    ox, oy, knobX: 0, knobY: 0, moved: false, startTs: performance.now(), wasTargetingAtk,
     overCancel: false, aimWx, aimWy, aimTarget: snap.aimTarget, aimTree: snap.aimTree
   };
 
@@ -2440,7 +2720,7 @@ function beginSkillHold(key, e, btnEl) {
 
 function updateSkillHold(e) {
   if (!skillHold.active || e.pointerId !== skillHold.ptrId || !player) return;
-  const sk = player.def.skills[skillHold.key];
+  const sk = getActiveSkillDef(player, skillHold.key);
   const rawDx = e.clientX - skillHold.ox;
   const rawDy = e.clientY - skillHold.oy;
   const rawD = Math.hypot(rawDx, rawDy);
@@ -2486,6 +2766,36 @@ function endSkillHold(e, forceCancel) {
     return;
   }
 
+  if (st.key === 'atk') {
+    if (player && !player.dead && !paused && !layoutEditing) {
+      if (st.ptrType === 'mouse' && !st.moved && (performance.now() - st.startTs) < 220) {
+        if (st.wasTargetingAtk) {
+          const ne = findNearestEnemy(player, 680);
+          if (ne) issueAttackTarget(ne);
+          targetingSkill = null;
+        } else {
+          targetingSkill = 'atk';
+        }
+        updateTargetHint();
+        return;
+      }
+      if (!st.moved) {
+        const ne = findNearestEnemy(player, 680);
+        if (ne) issueAttackTarget(ne);
+      } else {
+        let chosen = st.aimTarget;
+        if (!chosen) {
+          const sk = getActiveSkillDef(player, 'atk');
+          chosen = resolveAimSnap(player, sk, st.aimWx, st.aimWy).aimTarget;
+        }
+        if (chosen) issueAttackTarget(chosen);
+        else showToast(T().msgPickEnemy);
+      }
+    }
+    updateTargetHint();
+    return;
+  }
+
   // Quick mouse click without drag -> toggle PC click-to-cast targeting mode
   if (st.ptrType === 'mouse' && !st.moved && (performance.now() - st.startTs) < 220) {
     targetingSkill = st.key;
@@ -2507,30 +2817,78 @@ function executeSkill(h, key, wx, wy, targetUnit, targetTree) {
     updateTargetHint();
     return true;
   }
-  const sk = h.def.skills[key];
+  // Active Innate D: Dragon Wings (5.5s free-pathing flight + 155%->175% speed!)
+  if (key === 'd') {
+    if (!h.def.innateActive || h.cd.d > 0) return false;
+    if (h.heroId === 'dragon') {
+      h.wingsT = 5.5;
+      h.cd.d = (h.def.innateCd || 12) * (1 - (h.cdr || 0));
+      recalcHero(h, false);
+      effects.push({ kind: 'ring', x: h.x, y: h.y, r: 64, col: '#fb7185', t: 0.4, max: 0.4 });
+      SFX.wings();
+      if (h === player) updateHudImmediate();
+      return true;
+    }
+    return false;
+  }
+  const sk = getActiveSkillDef(h, key);
   const lv = h.skLv[key];
   if (!sk || lv <= 0 || h.cd[key] > 0) return false;
   const manaCost = sk.mana ? sk.mana[lv - 1] : 0;
   if (h.mana < manaCost) return false;
+  let customCd = null;
 
-  if (sk.type === 'tree') {
-    let bestTree = (targetTree && targetTree.alive && dist(h.x, h.y, targetTree.x, targetTree.y) <= sk.range + targetTree.r + 18) ? targetTree : null;
+  if (sk.isTreeThrow) {
+    // Tree Throw: hurl the held tree at target point/enemy, dealing AoE damage & slow, then return Tree Grab on cooldown!
+    let tx = targetUnit && !targetUnit.dead ? targetUnit.x : wx;
+    let ty = targetUnit && !targetUnit.dead ? targetUnit.y : wy;
+    const d = dist(h.x, h.y, tx, ty);
+    if (d > sk.range) {
+      const a = Math.atan2(ty - h.y, tx - h.x);
+      tx = h.x + Math.cos(a) * sk.range;
+      ty = h.y + Math.sin(a) * sk.range;
+    }
+    h.facing = Math.atan2(ty - h.y, tx - h.x);
+    const tlv = Math.max(1, h.treeLv || lv || 1);
+    const bonusDmg = [0, 50, 85, 120, 160][tlv];
+    const throwDmg = h.dmg + bonusDmg;
+    const slowAmt = [0, 0.35, 0.40, 0.45, 0.50][tlv];
+    thrownTrees.push({
+      owner: h, side: h.side,
+      x: h.x, y: h.y, tx, ty,
+      tgt: (targetUnit && !targetUnit.dead && targetUnit.side !== h.side) ? targetUnit : null,
+      speed: 1020, rot: h.facing, scale: 0.78 + h.skLv.r * 0.08,
+      dmg: throwDmg, rad: sk.radius || 215, slowAmt, slowDur: 3.0
+    });
+    h.treeHits = 0;
+    h.treeMaxHits = 0;
+    recalcHero(h, false);
+    const grabCd = h.def.skills.e.cd[Math.max(0, lv - 1)];
+    customCd = grabCd * (1 - (h.cdr || 0));
+    SFX.rock();
+  } else if (sk.type === 'tree') {
+    let bestTree = (targetTree && targetTree.alive && dist(h.x, h.y, targetTree.x, targetTree.y) <= sk.range + targetTree.r + 12) ? targetTree : null;
     if (!bestTree) {
-      let bd = 78;
+      let bd = 72;
       for (const tr of trees) {
         if (!tr.alive) continue;
         const d = dist(wx, wy, tr.x, tr.y);
-        if (d < bd && dist(h.x, h.y, tr.x, tr.y) <= sk.range + tr.r + 18) { bd = d; bestTree = tr; }
+        if (d < bd && dist(h.x, h.y, tr.x, tr.y) <= sk.range + tr.r + 12) { bd = d; bestTree = tr; }
       }
     }
     if (!bestTree) { if (h === player) showToast(T().msgPickTree); return false; }
     bestTree.alive = false;
     bestTree.respawnT = 18;
-    h.treeT = 10;
+    const hits = [0, 6, 7, 8, 10][lv];
+    h.treeHits = hits;
+    h.treeMaxHits = hits;
+    h.treeLv = lv;
     h.treeDmg = [0, 18, 30, 44, 60][lv] + (h.tMod.eDmg || 0);
     h.facing = Math.atan2(bestTree.y - h.y, bestTree.x - h.x);
     effects.push({ kind: 'ring', x: bestTree.x, y: bestTree.y, r: 52, col: '#39ff6a', t: 0.42, max: 0.42 });
     recalcHero(h, false);
+    // Brief 0.35s anti-double-tap delay; Tree Grab's real cooldown starts once tree is thrown or hits run out!
+    customCd = 0.35;
     SFX.rock();
   } else if (sk.type === 'line' && h.heroId === 'venom' && key === 'q') {
     // True straight-line directional Venomous Gale wave (1 hàng dọc, NO round explosion at end!)
@@ -2572,6 +2930,24 @@ function executeSkill(h, key, wx, wy, targetUnit, targetTree) {
       hitIds: new Set(), lv
     };
     SFX.rage();
+  } else if (sk.type === 'cone' && h.heroId === 'dragon' && key === 'q') {
+    // Breath Fire: widening cone flame wave (starts narrower near Dragon, grows wider further out!)
+    let ang = Math.atan2(wy - h.y, wx - h.x);
+    if (dist(h.x, h.y, wx, wy) < 8) ang = h.facing;
+    h.facing = ang;
+    const aoe = h.aoeBonus || 0;
+    const dmg = [0, 90, 150, 215, 285][lv] + h.str * 0.95;
+    const dmgRed = Math.min(0.65, [0, 0.22, 0.28, 0.34, 0.40][lv] + (h.tMod.qRed || 0));
+    fireCones.push({
+      owner: h, side: h.side,
+      sx: h.x, sy: h.y, x: h.x, y: h.y,
+      dx: Math.cos(ang), dy: Math.sin(ang), ang,
+      traveled: 0, maxLen: (sk.length || 620) + aoe * 0.8,
+      startHW: (sk.startW || 76) * 0.5 + aoe * 0.25,
+      endHW: (sk.endW || 192) * 0.5 + aoe * 0.75,
+      speed: 980, dmg, dmgRed, hitIds: new Set()
+    });
+    SFX.fire();
   } else if (sk.type === 'unit') {
     let tu = (targetUnit && !targetUnit.dead && targetUnit.side !== h.side) ? targetUnit : null;
     if (!tu) {
@@ -2703,6 +3079,17 @@ function executeSkill(h, key, wx, wy, targetUnit, targetTree) {
       h.moveTarget = null; h.target = null;
       h.leapState = { sx: h.x, sy: h.y, tx: clamp(wx, h.r + 30, WORLD - h.r - 30), ty: clamp(wy, h.r + 30, WORLD - h.r - 30), t: 0, dur: 0.42, lv };
       SFX.rage();
+    } else if (h.heroId === 'dragon' && key === 'w') {
+      // Nethertoxin: corrosive ground pool dealing magic DPS & reducing Attack Speed
+      const rad = sk.radius + (h.aoeBonus || 0);
+      const dps = [0, 38, 60, 84, 112][lv] + h.str * 0.42 + (h.tMod.wDps || 0);
+      const asSlow = [0, 35, 55, 75, 95][lv] + (h.tMod.wAs || 0);
+      hazardPools.push({
+        owner: h, side: h.side, x: wx, y: wy, r: rad,
+        t: 6.0, maxT: 6.0, tick: 0.05, dps, asSlow
+      });
+      effects.push({ kind: 'ring', x: wx, y: wy, r: rad, col: '#84cc16', t: 0.35, max: 0.35 });
+      SFX.venom();
     }
   } else if (sk.type === 'self') {
     if (h.heroId === 'rock' && key === 'w') {
@@ -2754,6 +3141,14 @@ function executeSkill(h, key, wx, wy, targetUnit, targetTree) {
       h.rageBuffSpell = [0, 0.12, 0.18, 0.24, 0.30][lv] + (h.tMod.eSpell || 0);
       recalcHero(h, false);
       SFX.slam();
+    } else if (h.heroId === 'dragon' && key === 'r') {
+      // Imperial Dragon: summon orbiting Vietnamese Eastern Dragon granting +Dmg, +Spell Dmg, +Spell Amp & +AoE!
+      const dur = [0, 10, 12, 14][lv] + (h.tMod.rDur || 0);
+      h.dragonUltT = dur;
+      h.dragonUltLv = lv;
+      recalcHero(h, false);
+      effects.push({ kind: 'ring', x: h.x, y: h.y, r: 105, col: '#facc15', t: 0.55, max: 0.55 });
+      SFX.dragon();
     }
   }
 
@@ -2763,16 +3158,22 @@ function executeSkill(h, key, wx, wy, targetUnit, targetTree) {
   if (key === 'w' && h.tMod.wCd) cdBase = Math.max(2, cdBase - h.tMod.wCd);
   if (key === 'e' && h.tMod.eCd) cdBase = Math.max(1.5, cdBase - h.tMod.eCd);
   if (key === 'r' && h.tMod.rCd) cdBase = Math.max(8, cdBase - h.tMod.rCd);
-  h.cd[key] = cdBase * (1 - (h.cdr || 0));
+  h.cd[key] = customCd !== null ? customCd : cdBase * (1 - (h.cdr || 0));
   if (h === player) {
     targetingSkill = null;
     updateTargetHint();
+    updateHudImmediate();
   }
   return true;
 }
 
 // ===== Collision with Solid Trees, Rocks, Structures & Unit Body-Blocking =====
 function resolveSolidObstacles(u, passes = 3) {
+  if (u.wingsT > 0) {
+    u.x = clamp(u.x, u.r + 30, WORLD - u.r - 30);
+    u.y = clamp(u.y, u.r + 30, WORLD - u.r - 30);
+    return;
+  }
   for (let pass = 0; pass < passes; pass++) {
     for (const tr of trees) {
       if (!tr.alive) continue;
@@ -2813,6 +3214,7 @@ function resolveSolidObstacles(u, passes = 3) {
 
 function isUnitPhased(u) {
   if (!u || u.dead) return true;
+  if (u.wingsT > 0) return true; // Dragon Wings flies unobstructed through all units!
   if ((u.liftZ || 0) > 4) return true; // Airborne during Leap or lifted by Pulverize
   if (u.onslaught && u.onslaught.phase === 'dash') return true; // Plows through units during Onslaught dash
   return false;
@@ -2909,12 +3311,19 @@ function resolveUnitCollisions(dt) {
 function performAttack(attacker, tgt) {
   if (!tgt || tgt.dead) return;
   attacker.facing = Math.atan2(tgt.y - attacker.y, tgt.x - attacker.x);
-  attacker.atkCd = attacker.atkInterval;
+  attacker.atkCd = getEffectiveAtkInterval(attacker);
 
   // Blind miss check (from Light Q Flash Bolt)
   if (attacker.blindT > 0 && Math.random() < (attacker.blindChance || 0.6)) {
     addFloat(tgt.x, tgt.y - (tgt.r || 16) - 10, T().miss, '#fde047');
     return;
+  }
+  // High Ground uphill miss check (25% miss for ranged low-ground -> high-ground attacks unless flying!)
+  if (attacker.range > 175 && !(attacker.wingsT > 0) && getElevation(attacker.x, attacker.y) < getElevation(tgt.x, tgt.y)) {
+    if (Math.random() < 0.25) {
+      addFloat(tgt.x, tgt.y - (tgt.r || 16) - 10, T().uphillMiss, '#94a3b8');
+      return;
+    }
   }
 
   if (attacker.range > 175) {
@@ -2926,11 +3335,27 @@ function performAttack(attacker, tgt) {
     });
   } else {
     applyDamage(tgt, attacker.dmg, 'phys', attacker);
-    if (attacker.isHero && attacker.heroId === 'rock' && attacker.treeT > 0) {
-      effects.push({ kind: 'ring', x: tgt.x, y: tgt.y, r: 175, col: '#84cc16', t: 0.22, max: 0.22 });
+    if (attacker.isHero && attacker.heroId === 'rock' && attacker.treeHits > 0) {
+      effects.push({ kind: 'ring', x: tgt.x, y: tgt.y, r: 175, col: '#39ff6a', t: 0.22, max: 0.22 });
       for (const o of units) {
         if (o === tgt || o.dead || o.side === attacker.side) continue;
         if (dist(o.x, o.y, tgt.x, tgt.y) <= 175 + o.r) applyDamage(o, attacker.dmg * 0.55, 'phys', attacker);
+      }
+      attacker.treeHits--;
+      if (attacker.treeHits <= 0) {
+        attacker.treeHits = 0;
+        attacker.treeMaxHits = 0;
+        const grabCd = attacker.def.skills.e.cd[Math.max(0, (attacker.skLv.e || 1) - 1)];
+        attacker.cd.e = grabCd * (1 - (attacker.cdr || 0));
+        recalcHero(attacker, false);
+        for (let i = 0; i < 14; i++) {
+          const a = rand(0, TAU), sp = rand(45, 165);
+          effects.push({ kind: 'part', x: attacker.x, y: attacker.y, vx: Math.cos(a)*sp, vy: Math.sin(a)*sp, r: rand(3, 6), col: i % 3 === 0 ? '#805530' : '#39ff6a', t: 0.48, max: 0.48 });
+        }
+        if (attacker === player) {
+          if (targetingSkill === 'e') { targetingSkill = null; updateTargetHint(); }
+          updateHudImmediate();
+        }
       }
     }
     // Light R (Twin Flash): 15/25/35% (+talent) chance to strike a 2nd time immediately (double damage) + 1.5s MS boost
@@ -3002,7 +3427,7 @@ function updateSim(dt) {
     if (st.dead) continue;
     st.flash = Math.max(0, (st.flash || 0) - dt);
     if (st.isAncient) {
-      if (st.hp < st.maxHp) st.hp = Math.min(st.maxHp, st.hp + 6 * dt);
+      if (st.hp < st.maxHp) st.hp = Math.min(st.maxHp, st.hp + 12 * dt);
       continue;
     }
     st.atkCd = Math.max(0, (st.atkCd || 0) - dt);
@@ -3037,9 +3462,9 @@ function updateSim(dt) {
         if (u.respawnT <= 0) {
           const sp = u.side === 'rad' ? lanePt(0.05) : lanePt(0.95);
           const off = (u.slotIdx || 0) === 0 ? -32 : 32;
-          u.dead = false; u.x = sp.x + off; u.y = sp.y + off;
+          u.dead = false; u.respawnT = 0; u.respawnMax = 0; u.x = sp.x + off; u.y = sp.y + off;
           recalcHero(u, true);
-          if (u === player) { cam.tx = u.x; cam.ty = u.y; showToast(T().msgRespawn()); }
+          if (u === player) { cam.tx = u.x; cam.ty = u.y; showToast(T().msgRespawn()); updateHudImmediate(); }
         }
       }
       continue;
@@ -3061,6 +3486,8 @@ function updateSim(dt) {
     if (wasSlowed && u.slowT <= 0) { u.slowAmt = 0; if (u.isHero) recalcHero(u, false); }
     u.blindT = Math.max(0, (u.blindT || 0) - dt);
     if (u.blindT <= 0) u.blindChance = 0;
+    if (u.breathDebuff) { u.breathDebuff.t -= dt; if (u.breathDebuff.t <= 0) u.breathDebuff = null; }
+    if (u.netherAsT > 0) { u.netherAsT -= dt; if (u.netherAsT <= 0) { u.netherAsT = 0; u.netherAsSlow = 0; } }
     u.fearT = Math.max(0, u.fearT - dt);
     u.razeStackT = Math.max(0, u.razeStackT - dt);
     u.atkCd = Math.max(0, u.atkCd - dt);
@@ -3138,12 +3565,19 @@ function updateSim(dt) {
       for (const k of ['q','w','e','r','d']) u.cd[k] = Math.max(0, u.cd[k] - dt);
       let needRecalc = false;
       if (u.stoneGuardT > 0) { u.stoneGuardT -= dt; if (u.stoneGuardT <= 0) { u.stoneGuardT = 0; needRecalc = true; } }
-      if (u.treeT > 0) { u.treeT -= dt; if (u.treeT <= 0) { u.treeT = 0; needRecalc = true; } }
       if (u.frenzyT > 0) { u.frenzyT -= dt; if (u.frenzyT <= 0) { u.frenzyT = 0; needRecalc = true; } }
       if (u.blinkMsT > 0) { u.blinkMsT -= dt; if (u.blinkMsT <= 0) { u.blinkMsT = 0; needRecalc = true; } }
       if (u.surgeT > 0) { u.surgeT -= dt; if (u.surgeT <= 0) { u.surgeT = 0; needRecalc = true; } }
       if (u.echoMsT > 0) { u.echoMsT -= dt; if (u.echoMsT <= 0) { u.echoMsT = 0; needRecalc = true; } }
       if (u.rageBuffT > 0) { u.rageBuffT -= dt; if (u.rageBuffT <= 0) { u.rageBuffT = 0; needRecalc = true; } }
+      if (u.wingsT > 0) {
+        u.wingsT -= dt;
+        if (u.wingsT <= 0) { u.wingsT = 0; needRecalc = true; resolveSolidObstacles(u); resolveUnitCollisions(0); }
+      }
+      if (u.dragonUltT > 0) {
+        u.dragonUltT -= dt;
+        if (u.dragonUltT <= 0) { u.dragonUltT = 0; u.dragonUltLv = 0; needRecalc = true; }
+      }
 
       // Stun cancels channeling ultimates & Rage Onslaught charge / Pulverize
       if (u.stunT > 0 && u.requiemT > 0) {
@@ -3167,6 +3601,32 @@ function updateSim(dt) {
 
       if (u.onslaught) {
         const on = u.onslaught;
+        // Gradual steering during Onslaught (both charge & dash!)
+        let wantAng = null;
+        if (u.isPlayer) {
+          let sx = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0);
+          let sy = (keys.KeyS || keys.ArrowDown ? 1 : 0) - (keys.KeyW || keys.ArrowUp ? 1 : 0);
+          if (moveStick.active) {
+            const dx = moveStick.x - moveStick.ox, dy = moveStick.y - moveStick.oy;
+            if (Math.hypot(dx, dy) > 8) { sx = dx; sy = dy; }
+          }
+          if (Math.hypot(sx, sy) > 0.1) wantAng = Math.atan2(sy, sx);
+          else if (dist(u.x, u.y, mouse.wx, mouse.wy) > 24) wantAng = Math.atan2(mouse.wy - u.y, mouse.wx - u.x);
+        } else if (u.isRemote && u.remoteInput && Math.hypot(u.remoteInput.mx || 0, u.remoteInput.my || 0) > 0.1) {
+          wantAng = Math.atan2(u.remoteInput.my, u.remoteInput.mx);
+        } else if (u.isBot) {
+          const bt = findNearestEnemy(u, 650);
+          if (bt) wantAng = Math.atan2(bt.y - u.y, bt.x - u.x);
+        }
+        if (wantAng !== null) {
+          let diff = wantAng - on.ang;
+          while (diff > Math.PI) diff -= TAU;
+          while (diff < -Math.PI) diff += TAU;
+          const turnRate = on.phase === 'charge' ? 1.25 : 1.75; // Smooth gradual turn speed (rad/s)
+          on.ang += clamp(diff, -turnRate * dt, turnRate * dt);
+          on.dx = Math.cos(on.ang);
+          on.dy = Math.sin(on.ang);
+        }
         u.facing = on.ang;
         if (on.phase === 'charge') {
           on.t -= dt;
@@ -3359,8 +3819,8 @@ function updateSim(dt) {
     if (u.fearT > 0 && u.rootT <= 0) {
       const a = Math.atan2(u.y - u.fearY, u.x - u.fearX);
       u.facing = a;
-      u.x += Math.cos(a) * u.speed * 0.85 * dt;
-      u.y += Math.sin(a) * u.speed * 0.85 * dt;
+      u.x += Math.cos(a) * getEffectiveSpeed(u) * 0.85 * dt;
+      u.y += Math.sin(a) * getEffectiveSpeed(u) * 0.85 * dt;
       resolveSolidObstacles(u);
       continue;
     }
@@ -3406,6 +3866,94 @@ function updateSim(dt) {
     if (gw.traveled >= gw.maxLen) gw.done = true;
   }
   galeWaves = galeWaves.filter(gw => !gw.done);
+
+  // Widening Breath Fire cone waves (gets wider the farther from Dragon!)
+  for (const fc of fireCones) {
+    const prevX = fc.x, prevY = fc.y;
+    const step = Math.min(fc.speed * dt, fc.maxLen - fc.traveled);
+    fc.x += fc.dx * step;
+    fc.y += fc.dy * step;
+    fc.traveled += step;
+    const prog = clamp(fc.traveled / fc.maxLen, 0, 1);
+    const curHW = fc.startHW + (fc.endHW - fc.startHW) * prog;
+    const vx = fc.x - prevX, vy = fc.y - prevY, l2 = vx * vx + vy * vy || 1;
+    for (const u of units.slice()) {
+      if (u.dead || u.side === fc.side || fc.hitIds.has(u.uid)) continue;
+      const t = clamp(((u.x - prevX) * vx + (u.y - prevY) * vy) / l2, 0, 1);
+      const px = prevX + vx * t, py = prevY + vy * t;
+      if (dist(u.x, u.y, px, py) <= curHW + u.r) {
+        fc.hitIds.add(u.uid);
+        applyDamage(u, fc.dmg, 'magic', fc.owner);
+        if (!u.dead) {
+          u.breathDebuff = { t: 6.5, dmgRed: fc.dmgRed };
+        }
+        effects.push({ kind: 'ring', x: u.x, y: u.y, r: u.r + 22, col: '#f97316', t: 0.28, max: 0.28 });
+      }
+    }
+    if (fc.traveled >= fc.maxLen) fc.done = true;
+  }
+  fireCones = fireCones.filter(fc => !fc.done);
+
+  // Ground Hazard Pools (Dragon W: Nethertoxin — magic DPS + Attack Speed reduction!)
+  for (const hp of hazardPools) {
+    hp.t -= dt;
+    hp.tick -= dt;
+    if (hp.tick <= 0) {
+      hp.tick = 0.25;
+      for (const u of units.slice()) {
+        if (u.dead || u.side === hp.side) continue;
+        if (dist(u.x, u.y, hp.x, hp.y) <= hp.r + u.r) {
+          applyDamage(u, hp.dps * 0.25, 'magic', hp.owner);
+          if (!u.dead) {
+            u.netherAsT = Math.max(u.netherAsT || 0, 0.55);
+            u.netherAsSlow = Math.max(u.netherAsSlow || 0, hp.asSlow);
+          }
+        }
+      }
+    }
+  }
+  hazardPools = hazardPools.filter(hp => hp.t > 0);
+
+  // Flying Tree Throw projectiles (Rock E swap)
+  for (const tt of thrownTrees) {
+    if (tt.tgt && !tt.tgt.dead) { tt.tx = tt.tgt.x; tt.ty = tt.tgt.y; }
+    const dx = tt.tx - tt.x, dy = tt.ty - tt.y;
+    const d = Math.hypot(dx, dy);
+    const step = tt.speed * dt;
+    tt.rot += 11 * dt;
+    if (d <= step + 14) {
+      tt.x = tt.tx; tt.y = tt.ty;
+      tt.done = true;
+      effects.push({ kind: 'ring', x: tt.x, y: tt.y, r: tt.rad, col: '#39ff6a', t: 0.45, max: 0.45 });
+      effects.push({ kind: 'ring', x: tt.x, y: tt.y, r: tt.rad * 0.65, col: '#fde047', t: 0.32, max: 0.32 });
+      for (let i = 0; i < 22; i++) {
+        const a = rand(0, TAU), sp = rand(55, 230);
+        effects.push({ kind: 'part', x: tt.x, y: tt.y, vx: Math.cos(a)*sp, vy: Math.sin(a)*sp, r: rand(3.5, 7), col: i % 3 === 0 ? '#805530' : '#39ff6a', t: 0.55, max: 0.55 });
+      }
+      for (const o of units) {
+        if (o.dead || o.side === tt.side) continue;
+        if (dist(o.x, o.y, tt.x, tt.y) <= tt.rad + o.r) {
+          applyDamage(o, tt.dmg, 'phys', tt.owner);
+          if (!o.dead) {
+            o.slowT = Math.max(o.slowT || 0, tt.slowDur);
+            o.slowAmt = Math.max(o.slowAmt || 0, tt.slowAmt);
+            if (o.isHero) recalcHero(o, false);
+          }
+        }
+      }
+      for (const st of structures) {
+        if (st.dead || st.side === tt.side || !isStructureVulnerable(st)) continue;
+        if (dist(st.x, st.y, tt.x, tt.y) <= tt.rad + st.r) {
+          applyDamage(st, tt.dmg * 0.65, 'phys', tt.owner);
+        }
+      }
+      SFX.rock();
+    } else {
+      tt.x += (dx / d) * step;
+      tt.y += (dy / d) * step;
+    }
+  }
+  thrownTrees = thrownTrees.filter(tt => !tt.done);
 
   // Projectiles
   for (const p of projectiles) {
@@ -3460,8 +4008,8 @@ function updatePlayerControl(u, dt) {
     if (u.rootT <= 0) {
       mx /= Math.max(1, ml); my /= Math.max(1, ml);
       u.facing = Math.atan2(my, mx);
-      u.x += mx * u.speed * dt;
-      u.y += my * u.speed * dt;
+      u.x += mx * getEffectiveSpeed(u) * dt;
+      u.y += my * getEffectiveSpeed(u) * dt;
       resolveSolidObstacles(u);
     }
     return;
@@ -3478,8 +4026,8 @@ function updatePlayerControl(u, dt) {
       } else if (u.rootT <= 0) {
         const a = Math.atan2(u.target.y - u.y, u.target.x - u.x);
         u.facing = a;
-        u.x += Math.cos(a) * u.speed * dt;
-        u.y += Math.sin(a) * u.speed * dt;
+        u.x += Math.cos(a) * getEffectiveSpeed(u) * dt;
+        u.y += Math.sin(a) * getEffectiveSpeed(u) * dt;
         resolveSolidObstacles(u);
       }
       return;
@@ -3491,7 +4039,7 @@ function updatePlayerControl(u, dt) {
     const d = Math.hypot(dx, dy);
     if (d <= 12) u.moveTarget = null;
     else {
-      const step = Math.min(d, u.speed * dt);
+      const step = Math.min(d, getEffectiveSpeed(u) * dt);
       u.facing = Math.atan2(dy, dx);
       u.x += (dx / d) * step;
       u.y += (dy / d) * step;
@@ -3520,16 +4068,16 @@ function updateLaneCreepAI(u, dt) {
     } else if (u.rootT <= 0) {
       const a = Math.atan2(tgt.y - u.y, tgt.x - u.x);
       u.facing = a;
-      u.x += Math.cos(a) * u.speed * dt;
-      u.y += Math.sin(a) * u.speed * dt;
+      u.x += Math.cos(a) * getEffectiveSpeed(u) * dt;
+      u.y += Math.sin(a) * getEffectiveSpeed(u) * dt;
       resolveSolidObstacles(u);
     }
   } else if (u.rootT <= 0) {
     const goal = u.side === 'rad' ? lanePt(0.97) : lanePt(0.03);
     const a = Math.atan2(goal.y - u.y, goal.x - u.x);
     u.facing = a;
-    u.x += Math.cos(a) * u.speed * dt;
-    u.y += Math.sin(a) * u.speed * dt;
+    u.x += Math.cos(a) * getEffectiveSpeed(u) * dt;
+    u.y += Math.sin(a) * getEffectiveSpeed(u) * dt;
     resolveSolidObstacles(u);
   }
 }
@@ -3549,8 +4097,8 @@ function updateNeutralAI(u, dt) {
     } else if (u.rootT <= 0) {
       const a = Math.atan2(u.homeY - u.y, u.homeX - u.x);
       u.facing = a;
-      u.x += Math.cos(a) * u.speed * 1.15 * dt;
-      u.y += Math.sin(a) * u.speed * 1.15 * dt;
+      u.x += Math.cos(a) * getEffectiveSpeed(u) * 1.15 * dt;
+      u.y += Math.sin(a) * getEffectiveSpeed(u) * 1.15 * dt;
       resolveSolidObstacles(u);
     }
     return;
@@ -3563,8 +4111,8 @@ function updateNeutralAI(u, dt) {
     } else if (u.rootT <= 0) {
       const a = Math.atan2(u.aggroTarget.y - u.y, u.aggroTarget.x - u.x);
       u.facing = a;
-      u.x += Math.cos(a) * u.speed * dt;
-      u.y += Math.sin(a) * u.speed * dt;
+      u.x += Math.cos(a) * getEffectiveSpeed(u) * dt;
+      u.y += Math.sin(a) * getEffectiveSpeed(u) * dt;
       resolveSolidObstacles(u);
     }
   } else {
@@ -3572,8 +4120,8 @@ function updateNeutralAI(u, dt) {
     if (dHome > 16 && u.rootT <= 0) {
       const a = Math.atan2(u.homeY - u.y, u.homeX - u.x);
       u.facing = a;
-      u.x += Math.cos(a) * u.speed * 0.9 * dt;
-      u.y += Math.sin(a) * u.speed * 0.9 * dt;
+      u.x += Math.cos(a) * getEffectiveSpeed(u) * 0.9 * dt;
+      u.y += Math.sin(a) * getEffectiveSpeed(u) * 0.9 * dt;
       resolveSolidObstacles(u);
     } else if (u.hp < u.maxHp) {
       u.hp = Math.min(u.maxHp, u.hp + u.maxHp * 0.04 * dt);
@@ -3615,7 +4163,7 @@ function updateRemoteHeroControl(u, dt) {
     if (u.rootT <= 0) {
       const nx = mx / Math.max(1, ml), ny = my / Math.max(1, ml);
       u.facing = Math.atan2(ny, nx);
-      u.x += nx * u.speed * dt; u.y += ny * u.speed * dt;
+      u.x += nx * getEffectiveSpeed(u) * dt; u.y += ny * getEffectiveSpeed(u) * dt;
       resolveSolidObstacles(u);
     }
     return;
@@ -3631,7 +4179,7 @@ function updateRemoteHeroControl(u, dt) {
       } else if (u.rootT <= 0) {
         const a = Math.atan2(u.target.y - u.y, u.target.x - u.x);
         u.facing = a;
-        u.x += Math.cos(a) * u.speed * dt; u.y += Math.sin(a) * u.speed * dt;
+        u.x += Math.cos(a) * getEffectiveSpeed(u) * dt; u.y += Math.sin(a) * getEffectiveSpeed(u) * dt;
         resolveSolidObstacles(u);
       }
       return;
@@ -3642,7 +4190,7 @@ function updateRemoteHeroControl(u, dt) {
     const d = Math.hypot(dx, dy);
     if (d <= 12) u.moveTarget = null;
     else {
-      const step = Math.min(d, u.speed * dt);
+      const step = Math.min(d, getEffectiveSpeed(u) * dt);
       u.facing = Math.atan2(dy, dx);
       u.x += (dx / d) * step; u.y += (dy / d) * step;
       resolveSolidObstacles(u);
@@ -3654,11 +4202,12 @@ function updateEnemyHeroAI(u, dt) {
   if (u.skillPts > 0 || hasAvailableTalent(u)) autoBuildBot(u);
   const basePt = u.side === 'rad' ? lanePt(0.05) : lanePt(0.95);
   if (u.hp < u.maxHp * 0.28) {
+    if (u.heroId === 'dragon' && u.cd.d <= 0 && u.wingsT <= 0) executeSkill(u, 'd', u.x, u.y, null, null);
     if (u.rootT <= 0) {
       const a = Math.atan2(basePt.y - u.y, basePt.x - u.x);
       u.facing = a;
-      u.x += Math.cos(a) * u.speed * dt;
-      u.y += Math.sin(a) * u.speed * dt;
+      u.x += Math.cos(a) * getEffectiveSpeed(u) * dt;
+      u.y += Math.sin(a) * getEffectiveSpeed(u) * dt;
       resolveSolidObstacles(u);
     }
     return;
@@ -3667,14 +4216,16 @@ function updateEnemyHeroAI(u, dt) {
   const tgt = findNearestEnemy(u, 620);
   if (tgt) {
     const d = dist(u.x, u.y, tgt.x, tgt.y) - (tgt.r || 16);
-    if (u.heroId === 'rock' && u.skLv.e > 0 && u.cd.e <= 0 && u.treeT <= 0 && u.mana >= u.def.skills.e.mana[u.skLv.e - 1]) {
-      let nearTree = null, td = u.def.skills.e.range + 20;
+    if (u.heroId === 'rock' && u.skLv.e > 0 && u.cd.e <= 0 && u.treeHits <= 0 && u.mana >= u.def.skills.e.mana[u.skLv.e - 1]) {
+      let nearTree = null, td = u.def.skills.e.range + 24;
       for (const tr of trees) {
         if (!tr.alive) continue;
         const dd = dist(u.x, u.y, tr.x, tr.y);
         if (dd < td) { td = dd; nearTree = tr; }
       }
       if (nearTree) executeSkill(u, 'e', nearTree.x, nearTree.y, null, nearTree);
+    } else if (u.heroId === 'rock' && u.treeHits > 0 && u.cd.e <= 0 && tgt.isHero && ((d > 250 && d < 660) || (u.treeHits === 1 && d < 660) || tgt.hp < u.dmg * 1.4)) {
+      executeSkill(u, 'e', tgt.x, tgt.y, tgt, null);
     } else if (u.heroId === 'rage' && u.skLv.r > 0 && u.cd.r <= 0 && tgt.isHero && d < u.def.skills.r.range - 15 && u.mana >= u.def.skills.r.mana[u.skLv.r - 1]) {
       executeSkill(u, 'r', tgt.x, tgt.y, tgt, null);
     } else if (u.heroId === 'rage' && u.skLv.e > 0 && u.cd.e <= 0 && d < 230 + (u.aoeBonus || 0) && u.mana >= u.def.skills.e.mana[u.skLv.e - 1]) {
@@ -3687,6 +4238,8 @@ function updateEnemyHeroAI(u, dt) {
       executeSkill(u, 'e', (u.x + tgt.x) / 2 + rand(-35, 35), (u.y + tgt.y) / 2 + rand(-35, 35), null, null);
     } else if (u.heroId === 'light' && u.skLv.e > 0 && u.cd.e <= 0 && d < 260 && u.mana >= u.def.skills.e.mana[u.skLv.e - 1]) {
       executeSkill(u, 'e', u.x, u.y, null, null);
+    } else if (u.heroId === 'dragon' && u.cd.d <= 0 && u.wingsT <= 0 && tgt.isHero && d > 190 && d < 540) {
+      executeSkill(u, 'd', u.x, u.y, null, null);
     } else if (u.skLv.r > 0 && u.cd.r <= 0 && u.mana >= u.def.skills.r.mana[u.skLv.r - 1] && tgt.isHero) {
       if (u.def.skills.r.type === 'self' && d < 280) executeSkill(u, 'r', u.x, u.y, null, null);
       else if (u.def.skills.r.type === 'unit' && d < u.def.skills.r.range - 20) executeSkill(u, 'r', tgt.x, tgt.y, tgt, null);
@@ -3697,16 +4250,16 @@ function updateEnemyHeroAI(u, dt) {
     } else if (u.rootT <= 0) {
       const a = Math.atan2(tgt.y - u.y, tgt.x - u.x);
       u.facing = a;
-      u.x += Math.cos(a) * u.speed * dt;
-      u.y += Math.sin(a) * u.speed * dt;
+      u.x += Math.cos(a) * getEffectiveSpeed(u) * dt;
+      u.y += Math.sin(a) * getEffectiveSpeed(u) * dt;
       resolveSolidObstacles(u);
     }
   } else if (u.rootT <= 0) {
     const goal = u.side === 'rad' ? lanePt(0.52) : lanePt(0.48);
     const a = Math.atan2(goal.y - u.y, goal.x - u.x);
     u.facing = a;
-    u.x += Math.cos(a) * u.speed * dt;
-    u.y += Math.sin(a) * u.speed * dt;
+    u.x += Math.cos(a) * getEffectiveSpeed(u) * dt;
+    u.y += Math.sin(a) * getEffectiveSpeed(u) * dt;
     resolveSolidObstacles(u);
   }
 }
@@ -3844,6 +4397,77 @@ function renderWorld() {
   }
   ctx.restore();
 
+  // Raised High Ground Plateaus (Both Ancient Bases + 6 Jungle Hills with stone stairs!)
+  for (const hg of highGrounds) {
+    if (Math.abs(hg.x - cam.x) > w * 0.72 + hg.maxR || Math.abs(hg.y - cam.y) > h * 0.72 + hg.maxR) continue;
+    ctx.save();
+    // Deep ground drop shadow underneath cliff
+    ctx.beginPath();
+    hg.pts.forEach((p, i) => i ? ctx.lineTo(p.x + 12, p.y + 18) : ctx.moveTo(p.x + 12, p.y + 18));
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.48)';
+    ctx.fill();
+
+    // Terraced dark cliff skirt (vertical rock face)
+    ctx.beginPath();
+    hg.pts.forEach((p, i) => i ? ctx.lineTo(p.x + 4, p.y + 10) : ctx.moveTo(p.x + 4, p.y + 10));
+    ctx.closePath();
+    ctx.fillStyle = hg.side === 'rad' ? '#243a31' : '#312142';
+    ctx.strokeStyle = hg.side === 'rad' ? '#13241e' : '#1b1128';
+    ctx.lineWidth = 4;
+    ctx.fill(); ctx.stroke();
+
+    // Elevated top plateau surface
+    ctx.beginPath();
+    hg.pts.forEach((p, i) => i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y));
+    ctx.closePath();
+    ctx.fillStyle = hg.isBase
+      ? (hg.side === 'rad' ? '#214536' : '#35224a')
+      : (hg.side === 'rad' ? '#1d3c30' : '#2d2042');
+    ctx.fill();
+    ctx.strokeStyle = hg.isBase
+      ? (hg.side === 'rad' ? '#4ade80' : '#f87171')
+      : (hg.side === 'rad' ? 'rgba(134, 239, 172, 0.55)' : 'rgba(216, 180, 254, 0.55)');
+    ctx.lineWidth = hg.isBase ? 4 : 3;
+    ctx.stroke();
+
+    // Inner stone terrace bevel line
+    ctx.save();
+    ctx.translate(hg.x, hg.y);
+    ctx.scale(0.91, 0.91);
+    ctx.translate(-hg.x, -hg.y);
+    ctx.beginPath();
+    hg.pts.forEach((p, i) => i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y));
+    ctx.closePath();
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.10)';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.restore();
+
+    // Carved stone staircases / ramps leading up to the High Ground!
+    const stairW = hg.isBase ? 110 : 54;
+    const stairLen = hg.isBase ? 52 : 34;
+    for (const sa of (hg.stairs || [])) {
+      const ca = Math.cos(sa - hg.rot), sn = Math.sin(sa - hg.rot);
+      const lx = ca * hg.rx * 0.96, ly = sn * hg.ry * 0.96;
+      const sx = hg.x + lx * Math.cos(hg.rot) - ly * Math.sin(hg.rot);
+      const sy = hg.y + lx * Math.sin(hg.rot) + ly * Math.cos(hg.rot);
+      ctx.save();
+      ctx.translate(sx, sy);
+      ctx.rotate(sa);
+      ctx.fillStyle = hg.isBase ? '#d6b494' : '#78716c';
+      ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 2;
+      ctx.fillRect(-stairLen * 0.5, -stairW * 0.5, stairLen, stairW);
+      ctx.strokeRect(-stairLen * 0.5, -stairW * 0.5, stairLen, stairW);
+      ctx.strokeStyle = 'rgba(15, 23, 42, 0.65)'; ctx.lineWidth = 2.2;
+      for (let st = -stairLen * 0.3; st <= stairLen * 0.35; st += stairLen * 0.22) {
+        ctx.beginPath(); ctx.moveTo(st, -stairW * 0.46); ctx.lineTo(st, stairW * 0.46); ctx.stroke();
+      }
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+
   // Subtle glowing fountain pads at both bases
   for (const [t, col] of [[0.03, 'rgba(57, 255, 106, 0.16)'], [0.97, 'rgba(248, 113, 113, 0.16)']]) {
     const bp = lanePt(t);
@@ -3887,7 +4511,7 @@ function renderWorld() {
     if (Math.abs(tr.x - cam.x) > w * 0.65 || Math.abs(tr.y - cam.y) > h * 0.65) continue;
     const sp = getAbyssTreeSprite(tr);
     ctx.drawImage(sp.c, tr.x - sp.size / 2, tr.y - sp.size / 2);
-    if (activeAimKey === 'e' && player && player.heroId === 'rock' && dist(player.x, player.y, tr.x, tr.y) <= player.def.skills.e.range + tr.r + 18) {
+    if (activeAimKey === 'e' && player && player.heroId === 'rock' && player.treeHits <= 0 && dist(player.x, player.y, tr.x, tr.y) <= player.def.skills.e.range + tr.r + 12) {
       const isLocked = skillHold.active && skillHold.aimTree === tr;
       ctx.strokeStyle = isLocked ? '#fde047' : 'rgba(250, 204, 21, 0.75)';
       ctx.lineWidth = isLocked ? 4 : 2.2;
@@ -3918,6 +4542,30 @@ function renderWorld() {
     ctx.beginPath(); ctx.arc(0, 0, st.r * 0.42, 0, TAU); ctx.fill();
     ctx.restore();
     drawUnitBar(st.x, st.y - st.r - 12, st.isAncient ? 96 : 64, 7, st.hp / st.maxHp, col);
+  }
+
+  // Ground Hazard Pools (Dragon W: Nethertoxin)
+  for (const hp of hazardPools) {
+    const fade = clamp(hp.t / 0.8, 0, 1);
+    ctx.save();
+    const gr = ctx.createRadialGradient(hp.x, hp.y, hp.r * 0.15, hp.x, hp.y, hp.r);
+    gr.addColorStop(0, `rgba(101, 163, 13, ${0.42 * fade})`);
+    gr.addColorStop(0.7, `rgba(77, 124, 15, ${0.30 * fade})`);
+    gr.addColorStop(1, `rgba(163, 230, 53, ${0.06 * fade})`);
+    ctx.fillStyle = gr;
+    ctx.beginPath(); ctx.arc(hp.x, hp.y, hp.r, 0, TAU); ctx.fill();
+    ctx.strokeStyle = `rgba(163, 230, 53, ${0.82 * fade})`; ctx.lineWidth = 2.5;
+    ctx.setLineDash([10, 6]); ctx.stroke(); ctx.setLineDash([]);
+    for (let i = 0; i < 7; i++) {
+      const ba = i * 1.9 + gameTime * 0.6;
+      const br = hp.r * (0.2 + 0.65 * ((i * 17) % 10) / 10);
+      const bx = hp.x + Math.cos(ba) * br, by = hp.y + Math.sin(ba) * br;
+      const pop = (gameTime * 1.4 + i * 0.37) % 1;
+      ctx.strokeStyle = `rgba(217, 249, 157, ${(1 - pop) * 0.85 * fade})`;
+      ctx.lineWidth = 1.8;
+      ctx.beginPath(); ctx.arc(bx, by, 3 + pop * 9, 0, TAU); ctx.stroke();
+    }
+    ctx.restore();
   }
 
   // Ground Effects
@@ -4120,6 +4768,51 @@ function renderWorld() {
     ctx.restore();
   }
 
+  // Widening Breath Fire cone waves (gets wider the farther from Dragon!)
+  for (const fc of fireCones) {
+    ctx.save();
+    const prog = clamp(fc.traveled / fc.maxLen, 0, 1);
+    const fade = 1 - Math.max(0, (prog - 0.72) / 0.28);
+    const curHW = fc.startHW + (fc.endHW - fc.startHW) * prog;
+    const trailDist = Math.min(fc.traveled, 220);
+    const backProg = clamp((fc.traveled - trailDist) / fc.maxLen, 0, 1);
+    const backHW = fc.startHW + (fc.endHW - fc.startHW) * backProg;
+
+    ctx.translate(fc.x, fc.y);
+    ctx.rotate(fc.ang);
+    const fg = ctx.createLinearGradient(-trailDist, 0, 16, 0);
+    fg.addColorStop(0, 'rgba(220, 38, 38, 0)');
+    fg.addColorStop(0.55, `rgba(249, 115, 22, ${0.58 * fade})`);
+    fg.addColorStop(1, `rgba(254, 240, 138, ${0.95 * fade})`);
+    ctx.fillStyle = fg;
+    ctx.beginPath();
+    ctx.moveTo(-trailDist, -backHW);
+    ctx.lineTo(12, -curHW);
+    ctx.quadraticCurveTo(26, 0, 12, curHW);
+    ctx.lineTo(-trailDist, backHW);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.shadowColor = '#f97316'; ctx.shadowBlur = 18;
+    ctx.fillStyle = `rgba(254, 215, 170, ${0.95 * fade})`;
+    for (let i = -3; i <= 3; i++) {
+      const py = (i / 3) * (curHW * 0.82);
+      const px = 6 - Math.abs(i) * 4 + Math.sin(gameTime * 30 + i * 2.1) * 4;
+      ctx.beginPath(); ctx.ellipse(px, py, 14 - Math.abs(i) * 1.2, 8, 0, 0, TAU); ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  // Spinning flying trees from Rock's Tree Throw (identical forest tree without stones!)
+  for (const tt of thrownTrees) {
+    ctx.save();
+    ctx.translate(tt.x, tt.y - 12);
+    ctx.rotate(tt.rot);
+    ctx.translate(0, 14 * tt.scale);
+    drawAbyssTreeBody(ctx, tt.scale);
+    ctx.restore();
+  }
+
   // Projectiles (with comet tail for tower projectiles!)
   for (const p of projectiles) {
     if (p.isTower) {
@@ -4144,21 +4837,73 @@ function renderWorld() {
     }
   }
 
-  // Targeting Indicator Overlay (works for BOTH hold-aim joystick AND PC click-to-cast)
+  // Targeting Indicator Overlay (works for BOTH hold-aim joystick AND PC click-to-cast, for Skills & Basic Attack!)
   if ((skillHold.active || targetingSkill) && player && !player.dead) {
     const key = skillHold.active ? skillHold.key : targetingSkill;
-    const sk = player.def.skills[key];
+    const sk = getActiveSkillDef(player, key);
     const cancelTint = skillHold.active && skillHold.overCancel;
-    const ringCol = cancelTint ? '#ef4444' : '#facc15';
+    const ringCol = cancelTint ? '#ef4444' : (sk.isTreeThrow ? '#39ff6a' : '#facc15');
 
-    ctx.strokeStyle = cancelTint ? 'rgba(239, 68, 68, 0.7)' : 'rgba(250, 204, 21, 0.65)';
-    ctx.lineWidth = 2; ctx.setLineDash([10, 8]);
-    ctx.beginPath(); ctx.arc(player.x, player.y, sk.range, 0, TAU); ctx.stroke(); ctx.setLineDash([]);
+    if (sk.type === 'attack') {
+      ctx.strokeStyle = cancelTint ? 'rgba(239, 68, 68, 0.55)' : 'rgba(248, 113, 113, 0.85)';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath(); ctx.arc(player.x, player.y, player.range, 0, TAU); ctx.stroke();
+      ctx.strokeStyle = cancelTint ? 'rgba(239, 68, 68, 0.35)' : 'rgba(250, 204, 21, 0.35)';
+      ctx.lineWidth = 1.6; ctx.setLineDash([10, 8]);
+      ctx.beginPath(); ctx.arc(player.x, player.y, sk.range, 0, TAU); ctx.stroke(); ctx.setLineDash([]);
+    } else {
+      ctx.strokeStyle = cancelTint ? 'rgba(239, 68, 68, 0.7)' : (sk.isTreeThrow ? 'rgba(57, 255, 106, 0.65)' : 'rgba(250, 204, 21, 0.65)');
+      ctx.lineWidth = 2; ctx.setLineDash([10, 8]);
+      ctx.beginPath(); ctx.arc(player.x, player.y, sk.range, 0, TAU); ctx.stroke(); ctx.setLineDash([]);
+    }
 
     const rawWx = skillHold.active ? skillHold.aimWx : mouse.wx;
     const rawWy = skillHold.active ? skillHold.aimWy : mouse.wy;
 
-    if (sk.type === 'line') {
+    if (sk.type === 'attack') {
+      const snap = skillHold.active ? skillHold.aimTarget : resolveAimSnap(player, sk, rawWx, rawWy).aimTarget;
+      const lx = snap ? snap.x : rawWx, ly = snap ? snap.y : rawWy;
+      const lr = snap ? (snap.r || 18) + 11 : 22;
+      ctx.strokeStyle = cancelTint ? '#94a3b8' : (snap ? '#ef4444' : 'rgba(248, 113, 113, 0.75)');
+      ctx.lineWidth = snap ? 3.2 : 2;
+      ctx.beginPath(); ctx.arc(lx, ly, lr, 0, TAU); ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(lx - lr - 6, ly); ctx.lineTo(lx - lr + 4, ly);
+      ctx.moveTo(lx + lr - 4, ly); ctx.lineTo(lx + lr + 6, ly);
+      ctx.moveTo(lx, ly - lr - 6); ctx.lineTo(lx, ly - lr + 4);
+      ctx.moveTo(lx, ly + lr - 4); ctx.lineTo(lx, ly + lr + 6);
+      ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(player.x, player.y); ctx.lineTo(lx, ly);
+      ctx.strokeStyle = cancelTint ? 'rgba(148,163,184,0.35)' : (snap ? 'rgba(239, 68, 68, 0.65)' : 'rgba(250, 204, 21, 0.35)');
+      ctx.lineWidth = 2; ctx.setLineDash([6, 6]); ctx.stroke(); ctx.setLineDash([]);
+    } else if (sk.type === 'cone') {
+      let ang = Math.atan2(rawWy - player.y, rawWx - player.x);
+      if (dist(player.x, player.y, rawWx, rawWy) < 8) ang = player.facing;
+      const aoe = player.aoeBonus || 0;
+      const len = (sk.length || sk.range) + aoe * 0.8;
+      const shw = (sk.startW || 76) * 0.5 + aoe * 0.25;
+      const ehw = (sk.endW || 192) * 0.5 + aoe * 0.75;
+      ctx.save();
+      ctx.translate(player.x, player.y);
+      ctx.rotate(ang);
+      ctx.fillStyle = cancelTint ? 'rgba(239, 68, 68, 0.18)' : 'rgba(249, 115, 22, 0.22)';
+      ctx.strokeStyle = cancelTint ? '#ef4444' : '#fb923c';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(0, -shw);
+      ctx.lineTo(len, -ehw);
+      ctx.lineTo(len, ehw);
+      ctx.lineTo(0, shw);
+      ctx.closePath();
+      ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = cancelTint ? 'rgba(239,68,68,0.6)' : 'rgba(254,240,138,0.85)';
+      ctx.lineWidth = 3;
+      for (let d = 140; d < len - 20; d += 150) {
+        const wAt = shw + (ehw - shw) * (d / len);
+        ctx.beginPath(); ctx.moveTo(d - 16, -wAt * 0.42); ctx.lineTo(d + 14, 0); ctx.lineTo(d - 16, wAt * 0.42); ctx.stroke();
+      }
+      ctx.restore();
+    } else if (sk.type === 'line') {
       let ang = Math.atan2(rawWy - player.y, rawWx - player.x);
       if (dist(player.x, player.y, rawWx, rawWy) < 8) ang = player.facing;
       const len = sk.length || sk.range;
@@ -4178,12 +4923,13 @@ function renderWorld() {
       }
       ctx.restore();
     } else if (sk.type === 'ground') {
-      let tx = rawWx, ty = rawWy;
+      const snapTT = sk.isTreeThrow ? (skillHold.active ? skillHold.aimTarget : resolveAimSnap(player, sk, rawWx, rawWy).aimTarget) : null;
+      let tx = snapTT ? snapTT.x : rawWx, ty = snapTT ? snapTT.y : rawWy;
       const d = dist(player.x, player.y, tx, ty);
       if (d > sk.range) { const a = Math.atan2(ty - player.y, tx - player.x); tx = player.x + Math.cos(a) * sk.range; ty = player.y + Math.sin(a) * sk.range; }
-      ctx.fillStyle = cancelTint ? 'rgba(239, 68, 68, 0.18)' : 'rgba(250, 204, 21, 0.18)';
+      ctx.fillStyle = cancelTint ? 'rgba(239, 68, 68, 0.18)' : (sk.isTreeThrow ? 'rgba(57, 255, 106, 0.18)' : 'rgba(250, 204, 21, 0.18)');
       ctx.strokeStyle = ringCol; ctx.lineWidth = 2.5;
-      const previewRad = sk.radius + ((player.heroId === 'rage' && sk.radius > 60) ? (player.aoeBonus || 0) : 0);
+      const previewRad = sk.radius + (((player.heroId === 'rage' || player.heroId === 'dragon') && sk.radius > 60) ? (player.aoeBonus || 0) : 0);
       ctx.beginPath(); ctx.arc(tx, ty, previewRad, 0, TAU); ctx.fill(); ctx.stroke();
     } else if (sk.type === 'unit') {
       const snap = skillHold.active ? skillHold.aimTarget : resolveAimSnap(player, sk, rawWx, rawWy).aimTarget;
@@ -4255,8 +5001,10 @@ function drawHeroModel(u) {
     }
     ctx.restore();
   }
-  const lz = u.liftZ || 0;
-  if (lz > 1) {
+  const hgLift = getElevation(u.x, u.y) > 0 ? 5 : 0;
+  const wingLift = u.wingsT > 0 ? (18 + Math.sin(gameTime * 11) * 4) : 0;
+  const lz = (u.liftZ || 0) + hgLift + wingLift;
+  if (lz > 6) {
     ctx.fillStyle = 'rgba(0, 0, 0, 0.42)';
     ctx.beginPath(); ctx.ellipse(u.x, u.y + u.r * 0.45, u.r * 0.95, u.r * 0.5, 0, 0, TAU); ctx.fill();
   }
@@ -4301,11 +5049,14 @@ function drawHeroModel(u) {
     ctx.fillStyle = '#4d7c0f'; ctx.beginPath(); ctx.arc(-R*0.25, -R*0.35, R*0.35, 0, TAU); ctx.fill();
     ctx.fillStyle = '#facc15';
     ctx.beginPath(); ctx.arc(R*0.45, -R*0.26, 3, 0, TAU); ctx.arc(R*0.45, R*0.26, 3, 0, TAU); ctx.fill();
-    if (u.treeT > 0) {
-      ctx.strokeStyle = '#78350f'; ctx.lineWidth = 6; ctx.lineCap = 'round';
-      ctx.beginPath(); ctx.moveTo(R*0.4, R*0.6); ctx.lineTo(R*2.0, R*0.95); ctx.stroke();
-      ctx.fillStyle = '#22c55e';
-      ctx.beginPath(); ctx.arc(R*2.05, R*0.98, 12, 0, TAU); ctx.fill();
+    if (u.treeHits > 0) {
+      ctx.save();
+      ctx.translate(R * 0.48, R * 0.68);
+      ctx.rotate(Math.PI / 2 - 0.12);
+      const ts = 0.72 + u.skLv.r * 0.08;
+      ctx.translate(0, -10 * ts);
+      drawAbyssTreeBody(ctx, ts);
+      ctx.restore();
     }
   } else if (u.heroId === 'ice') {
     ctx.fillStyle = '#0284c7';
@@ -4408,9 +5159,66 @@ function drawHeroModel(u) {
     ctx.fillStyle = '#dc2626'; ctx.strokeStyle = '#f97316'; ctx.lineWidth = 2;
     ctx.beginPath(); ctx.arc(R * 0.88, -R * 0.65, 7, 0, TAU); ctx.fill(); ctx.stroke();
     ctx.beginPath(); ctx.arc(R * 0.88, R * 0.65, 7, 0, TAU); ctx.fill(); ctx.stroke();
+  } else if (u.heroId === 'dragon') {
+    // Wyrm Presence passive aura ring (when E is leveled)
+    if (u.skLv.e > 0) {
+      const aRad = 480 + (u.aoeBonus || 0);
+      ctx.save();
+      ctx.rotate(-u.facing);
+      ctx.strokeStyle = 'rgba(251, 113, 133, 0.16)';
+      ctx.lineWidth = 2; ctx.setLineDash([12, 10]);
+      ctx.beginPath(); ctx.arc(0, 0, aRad, 0, TAU); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.restore();
+    }
+    // Giant flapping draconic wings when Innate D (Dragon Wings) is active!
+    if (u.wingsT > 0) {
+      const flap = Math.sin(gameTime * 16) * 0.32;
+      for (const s of [-1, 1]) {
+        ctx.save();
+        ctx.rotate(s * (0.25 + flap));
+        ctx.fillStyle = 'rgba(244, 63, 94, 0.62)';
+        ctx.strokeStyle = '#fde047'; ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.moveTo(-R * 0.1, s * R * 0.5);
+        ctx.quadraticCurveTo(-R * 0.9, s * R * 2.15, -R * 1.95, s * R * 1.75);
+        ctx.quadraticCurveTo(-R * 1.25, s * R * 1.3, -R * 1.4, s * R * 0.9);
+        ctx.quadraticCurveTo(-R * 0.85, s * R * 0.85, -R * 0.65, s * R * 0.3);
+        ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.restore();
+      }
+    }
+    // Imperial crimson-gold armored draconic warrior body
+    ctx.fillStyle = u.flash > 0 ? '#fff' : '#9f1239';
+    ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 2.8;
+    ctx.beginPath();
+    ctx.moveTo(R * 0.96, 0); ctx.lineTo(R * 0.45, R * 0.88); ctx.lineTo(-R * 0.65, R * 0.86);
+    ctx.lineTo(-R * 0.98, 0); ctx.lineTo(-R * 0.65, -R * 0.86); ctx.lineTo(R * 0.45, -R * 0.88);
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+    // Swept dragon crest horns
+    ctx.strokeStyle = '#fde047'; ctx.lineWidth = 3.2; ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(R * 0.15, -R * 0.55); ctx.quadraticCurveTo(-R * 0.55, -R * 1.15, -R * 1.2, -R * 0.9);
+    ctx.moveTo(R * 0.15, R * 0.55); ctx.quadraticCurveTo(-R * 0.55, R * 1.15, -R * 1.2, R * 0.9);
+    ctx.stroke();
+    // Fiery inner core & glowing amber eyes
+    ctx.fillStyle = '#f97316';
+    ctx.beginPath(); ctx.arc(0, 0, R * 0.34, 0, TAU); ctx.fill();
+    ctx.fillStyle = '#fef08a';
+    ctx.beginPath(); ctx.arc(R * 0.48, -4.5, 2.8, 0, TAU); ctx.arc(R * 0.48, 4.5, 2.8, 0, TAU); ctx.fill();
+    // Dragonfire polearm / halberd
+    ctx.strokeStyle = '#facc15'; ctx.lineWidth = 3.5;
+    ctx.beginPath(); ctx.moveTo(-R * 0.3, R * 0.72); ctx.lineTo(R * 1.65, R * 0.52); ctx.stroke();
+    ctx.fillStyle = '#fb7185';
+    ctx.beginPath(); ctx.moveTo(R * 1.9, R * 0.48); ctx.lineTo(R * 1.45, R * 0.25); ctx.lineTo(R * 1.5, R * 0.72); ctx.closePath(); ctx.fill();
   }
 
   ctx.restore();
+
+  // Vietnamese Eastern Dragon (Rồng Việt Nam) coiling & orbiting around Dragon during Imperial Dragon (R)!
+  if (u.heroId === 'dragon' && u.dragonUltT > 0) {
+    drawVietDragonOrbit(u);
+  }
 
   const barCol = u.side === 'rad' ? '#22c55e' : '#ef4444';
   drawUnitBar(u.x, u.y - u.r - 18, 52, 6, u.hp / u.maxHp, barCol);
@@ -4434,7 +5242,90 @@ function drawHeroModel(u) {
     drawUnitBar(u.x, u.y + u.r + 10, 58, 5, 1 - u.onslaught.t / u.onslaught.maxT, '#ef4444');
   } else if (u.pulverize) {
     drawUnitBar(u.x, u.y + u.r + 10, 58, 5, u.pulverize.slamsLeft / u.pulverize.totalSlams, '#f97316');
+  } else if (u.dragonUltT > 0) {
+    const maxD = [0, 10, 12, 14][u.dragonUltLv || 1] + (u.tMod.rDur || 0);
+    drawUnitBar(u.x, u.y + u.r + 10, 58, 5, u.dragonUltT / maxD, '#facc15');
   }
+}
+
+
+function drawVietDragonOrbit(u) {
+  ctx.save();
+  const baseR = u.r + 54;
+  const headAng = gameTime * 2.55;
+  const segs = 16;
+  const pts = [];
+  for (let i = 0; i < segs; i++) {
+    const a = headAng - i * 0.24;
+    const wave = Math.sin(gameTime * 7.5 - i * 0.62) * 9.5;
+    const rr = baseR + wave;
+    pts.push({ x: u.x + Math.cos(a) * rr, y: u.y + Math.sin(a) * rr - 14, a });
+  }
+
+  // Flowing golden-crimson sinuous serpentine body (tail -> head)
+  ctx.lineCap = 'round';
+  for (let i = segs - 1; i >= 1; i--) {
+    const p1 = pts[i], p2 = pts[i - 1];
+    const t = 1 - i / segs;
+    const w = 3.5 + t * 10.5;
+    ctx.strokeStyle = i % 2 === 0 ? '#dc2626' : '#ea580c';
+    ctx.lineWidth = w + 3.5;
+    ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.stroke();
+    ctx.strokeStyle = i % 3 === 0 ? '#fde047' : '#facc15';
+    ctx.lineWidth = w * 0.68;
+    ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.stroke();
+    if (i % 2 === 1 && i < segs - 2) {
+      const finA = p1.a + 0.15;
+      ctx.strokeStyle = '#34d399'; ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo(p1.x, p1.y);
+      ctx.lineTo(p1.x + Math.cos(finA) * (w * 0.95), p1.y + Math.sin(finA) * (w * 0.95) - 4);
+      ctx.stroke();
+    }
+  }
+
+  // Ornate Vietnamese Dragon Head (mõm dài, sừng hươu, râu dài uốn lượn, bờm lửa)
+  const hd = pts[0], nk = pts[1];
+  const hDir = Math.atan2(hd.y - nk.y, hd.x - nk.x);
+  ctx.save();
+  ctx.translate(hd.x, hd.y);
+  ctx.rotate(hDir);
+
+  ctx.fillStyle = '#ef4444';
+  ctx.beginPath();
+  ctx.moveTo(-4, -9); ctx.lineTo(-18, -14); ctx.lineTo(-11, -3);
+  ctx.lineTo(-20, 0); ctx.lineTo(-11, 3); ctx.lineTo(-18, 14); ctx.lineTo(-4, 9);
+  ctx.closePath(); ctx.fill();
+
+  ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 2.4;
+  ctx.beginPath();
+  ctx.moveTo(-2, -6); ctx.lineTo(-12, -16); ctx.moveTo(-8, -12); ctx.lineTo(-4, -18);
+  ctx.moveTo(-2, 6); ctx.lineTo(-12, 16); ctx.moveTo(-8, 12); ctx.lineTo(-4, 18);
+  ctx.stroke();
+
+  ctx.fillStyle = '#facc15'; ctx.strokeStyle = '#b91c1c'; ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(18, 0); ctx.lineTo(7, -8.5); ctx.lineTo(-6, -7.5);
+  ctx.lineTo(-8, 0); ctx.lineTo(-6, 7.5); ctx.lineTo(7, 8.5);
+  ctx.closePath(); ctx.fill(); ctx.stroke();
+
+  ctx.fillStyle = '#10b981';
+  ctx.beginPath(); ctx.arc(4, -4.5, 2.3, 0, TAU); ctx.arc(4, 4.5, 2.3, 0, TAU); ctx.fill();
+
+  const wv = Math.sin(gameTime * 12) * 4;
+  ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  ctx.moveTo(13, -4); ctx.quadraticCurveTo(22, -12 + wv, 10, -21 - wv);
+  ctx.moveTo(13, 4); ctx.quadraticCurveTo(22, 12 - wv, 10, 21 + wv);
+  ctx.stroke();
+
+  ctx.shadowColor = '#38bdf8'; ctx.shadowBlur = 14;
+  ctx.fillStyle = '#e0f2fe';
+  ctx.beginPath(); ctx.arc(28, Math.sin(gameTime * 9) * 3, 5, 0, TAU); ctx.fill();
+  ctx.shadowBlur = 0;
+  ctx.restore();
+
+  ctx.restore();
 }
 
 function drawWardModel(u) {
@@ -4460,8 +5351,8 @@ function drawCreepModel(u) {
   const col = u.side === 'rad' ? '#22c55e' : '#ef4444';
   const dark = u.side === 'rad' ? '#14532d' : '#7f1d1d';
   const R = u.r;
-  const lz = u.liftZ || 0;
-  if (lz > 1) {
+  const lz = (u.liftZ || 0) + (getElevation(u.x, u.y) > 0 ? 4 : 0);
+  if (lz > 5) {
     ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
     ctx.beginPath(); ctx.ellipse(u.x, u.y + R * 0.4, R * 0.9, R * 0.45, 0, 0, TAU); ctx.fill();
   }
@@ -4510,8 +5401,8 @@ function drawCreepModel(u) {
 
 function drawNeutralModel(u) {
   const R = u.r;
-  const lz = u.liftZ || 0;
-  if (lz > 1) {
+  const lz = (u.liftZ || 0) + (getElevation(u.x, u.y) > 0 ? 4 : 0);
+  if (lz > 5) {
     ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
     ctx.beginPath(); ctx.ellipse(u.x, u.y + R * 0.4, R * 0.9, R * 0.45, 0, 0, TAU); ctx.fill();
   }
@@ -4549,6 +5440,13 @@ function renderMinimap() {
     mmCtx.closePath(); mmCtx.fill();
   }
 
+  for (const hg of highGrounds) {
+    mmCtx.fillStyle = hg.side === 'rad' ? 'rgba(74, 222, 128, 0.22)' : 'rgba(248, 113, 113, 0.22)';
+    mmCtx.strokeStyle = 'rgba(250, 204, 21, 0.45)'; mmCtx.lineWidth = 1;
+    mmCtx.beginPath();
+    hg.pts.forEach((p, i) => i ? mmCtx.lineTo(p.x * k, p.y * k) : mmCtx.moveTo(p.x * k, p.y * k));
+    mmCtx.closePath(); mmCtx.fill(); mmCtx.stroke();
+  }
   mmCtx.strokeStyle = '#dfb898'; mmCtx.lineWidth = 7;
   mmCtx.beginPath(); mmCtx.moveTo(0, S); mmCtx.lineTo(S, 0); mmCtx.stroke();
 
@@ -4615,17 +5513,55 @@ function updateHudImmediate() {
   $('lvBadge').textContent = `LV ${player.lv}`;
   $('lvBadge').classList.toggle('has-talent', hasAvailableTalent(player));
 
-  $('hpFill').style.width = `${clamp(player.hp / player.maxHp * 100, 0, 100)}%`;
-  $('hpTxt').textContent = `${Math.ceil(player.hp)} / ${player.maxHp} (+${player.hpRegen.toFixed(1)})`;
+  const isDead = player.dead && player.respawnT > 0;
+  $('wHeroStatus').classList.toggle('is-dead', isDead);
+  $('deadVignette').classList.toggle('hidden', !isDead);
+  $('respawnBanner').classList.toggle('hidden', !isDead);
+  if (isDead) {
+    const rem = Math.max(0, player.respawnT);
+    const maxR = Math.max(1, player.respawnMax || (HERO_RESPAWN_BASE + player.lv * 0.7));
+    $('respawnLbl').textContent = T().respawningIn;
+    $('respawnSec').textContent = `${rem.toFixed(1)}s`;
+    $('respawnFill').style.width = `${clamp((rem / maxR) * 100, 0, 100)}%`;
+    $('hpFill').style.width = '0%';
+    $('hpTxt').textContent = `💀 ${T().deadTag} · ${Math.ceil(rem)}s`;
+  } else {
+    $('hpFill').style.width = `${clamp(player.hp / player.maxHp * 100, 0, 100)}%`;
+    $('hpTxt').textContent = `${Math.ceil(player.hp)} / ${player.maxHp} (+${player.hpRegen.toFixed(1)})`;
+  }
+
+  const deadHeroes = heroes.filter(h => h.dead && h.respawnT > 0);
+  const strip = $('deadStrip');
+  strip.textContent = '';
+  if (deadHeroes.length > 0) {
+    strip.classList.remove('hidden');
+    for (const h of deadHeroes) {
+      const pill = document.createElement('div');
+      pill.className = 'dead-pill ' + h.side;
+      const dot = document.createElement('span');
+      dot.className = 'dp-dot';
+      dot.style.background = h.def.color;
+      const nm = document.createElement('span');
+      nm.textContent = `💀 ${h.displayName || h.def.name}`;
+      const tm = document.createElement('span');
+      tm.className = 'dp-time';
+      tm.textContent = `${Math.ceil(h.respawnT)}s`;
+      pill.append(dot, nm, tm);
+      strip.appendChild(pill);
+    }
+  } else {
+    strip.classList.add('hidden');
+  }
   $('manaFill').style.width = `${clamp(player.mana / player.maxMana * 100, 0, 100)}%`;
   $('manaTxt').textContent = `${Math.floor(player.mana)} / ${player.maxMana} (+${player.manaRegen.toFixed(1)})`;
   $('xpFill').style.width = `${clamp(player.xp / player.xpNext * 100, 0, 100)}%`;
 
   let extra = `⚔ ${player.dmg} · 🛡 ${player.armor.toFixed(1)} · 👟 ${Math.round(player.speed)}`;
+  if (player.heroId === 'rock' && player.treeHits > 0) extra += ` · 🌳 ${player.treeHits}/${player.treeMaxHits}`;
   if (player.heroId === 'shadow') extra += ` · 💀 ${player.souls}/${shadowMaxSouls(player)}`;
   if (player.heroId === 'venom') extra += ` · 🐍 ${units.filter(u => !u.dead && u.isWard && u.owner === player).length}/10`;
   if (player.heroId === 'light') extra += ` · ⚡ +${(player.innateAgiBonus || 0).toFixed(1)} AGI`;
-  if (player.heroId === 'rage') extra += ` · 💥 +${Math.round(player.aoeBonus || 0)} AoE`;
+  if (player.heroId === 'rage' || player.heroId === 'dragon') extra += ` · 💥 +${Math.round(player.aoeBonus || 0)} AoE`;
   $('subStats').textContent = extra;
 
   $('clockTxt').textContent = fmtClock(gameTime);
@@ -4634,16 +5570,34 @@ function updateHudImmediate() {
   $('direScore').textContent = `${direKills} DIRE`;
 
   $('dCol').style.display = (player.def.innateActive || forceShowD) ? 'flex' : 'none';
+  if (player.def.innateActive) {
+    $('nameD').textContent = player.heroId === 'dragon' ? T().wingsName : 'Innate';
+    $('btnD').classList.toggle('active-buff', player.wingsT > 0);
+    const cdD = $('cdD');
+    if (player.cd.d > 0) { cdD.classList.remove('hidden'); cdD.textContent = Math.ceil(player.cd.d); }
+    else cdD.classList.add('hidden');
+  } else {
+    $('nameD').textContent = 'Innate';
+    $('btnD').classList.remove('active-buff');
+    $('cdD').classList.add('hidden');
+  }
 
   for (const k of ['q','w','e','r']) {
     const K = k.toUpperCase();
-    const sk = player.def.skills[k];
+    const sk = getActiveSkillDef(player, k);
     const lv = player.skLv[k];
     $('name' + K).textContent = sk.name;
-    $('mana' + K).textContent = (sk.mana && lv > 0) ? sk.mana[lv - 1] : '';
+    const manaEl = $('mana' + K);
+    if (sk.isTreeThrow) {
+      manaEl.textContent = `🌳${player.treeHits}`;
+      manaEl.style.color = '#4ade80';
+    } else {
+      manaEl.textContent = (sk.mana && lv > 0) ? sk.mana[lv - 1] : '';
+      manaEl.style.color = '';
+    }
     const btn = $('btn' + K);
     btn.classList.toggle('locked', lv === 0);
-    btn.classList.toggle('active-buff', (k === 'w' && (player.stoneGuardT > 0 || player.frenzyT > 0 || player.blinkMsT > 0)) || (k === 'e' && (player.treeT > 0 || player.surgeT > 0 || player.rageBuffT > 0)) || (k === 'r' && (player.freezeFieldT > 0 || player.echoMsT > 0 || !!player.pulverize)));
+    btn.classList.toggle('active-buff', (k === 'w' && (player.stoneGuardT > 0 || player.frenzyT > 0 || player.blinkMsT > 0)) || (k === 'e' && (player.treeHits > 0 || player.surgeT > 0 || player.rageBuffT > 0)) || (k === 'r' && (player.freezeFieldT > 0 || player.echoMsT > 0 || !!player.pulverize || player.dragonUltT > 0)));
     const cdEl = $('cd' + K);
     if (player.cd[k] > 0) {
       cdEl.classList.remove('hidden');
@@ -5581,12 +6535,12 @@ function mpHostPushState() {
     s: h.slotId, x: Math.round(h.x), y: Math.round(h.y), f: Number(h.facing.toFixed(2)),
     hp: Math.round(h.hp), mh: h.maxHp, mn: Math.round(h.mana), mm: h.maxMana,
     lv: h.lv, xp: Math.round(h.xp), xn: h.xpNext, sp: h.skillPts,
-    sk: h.skLv, cd: { q: Number(h.cd.q.toFixed(1)), w: Number(h.cd.w.toFixed(1)), e: Number(h.cd.e.toFixed(1)), r: Number(h.cd.r.toFixed(1)) },
-    d: h.dead ? 1 : 0, rt: Number(h.respawnT.toFixed(1)), lz: Math.round(h.liftZ || 0),
+    sk: h.skLv, cd: { q: Number(h.cd.q.toFixed(1)), w: Number(h.cd.w.toFixed(1)), e: Number(h.cd.e.toFixed(1)), r: Number(h.cd.r.toFixed(1)), d: Number(h.cd.d.toFixed(1)) },
+    d: h.dead ? 1 : 0, rt: Number(h.respawnT.toFixed(1)), rm: Number((h.respawnMax || 0).toFixed(1)), lz: Math.round(h.liftZ || 0),
     st: h.stunT > 0 ? 1 : 0, ts: h.trueSightT > 0 ? 1 : 0, bl: h.blindT > 0 ? 1 : 0,
     so: h.souls, aoe: Math.round(h.aoeBonus || 0), iag: Number((h.innateAgiBonus || 0).toFixed(1)),
     ff: Number(h.freezeFieldT.toFixed(1)), rq: Number(h.requiemT.toFixed(1)),
-    sg: h.stoneGuardT > 0 ? 1 : 0, tr: h.treeT > 0 ? 1 : 0, fr: h.frenzyT > 0 ? 1 : 0, rb: h.rageBuffT > 0 ? 1 : 0,
+    sg: h.stoneGuardT > 0 ? 1 : 0, tr: h.treeHits || 0, tm: h.treeMaxHits || 0, fr: h.frenzyT > 0 ? 1 : 0, rb: h.rageBuffT > 0 ? 1 : 0, wg: Number(h.wingsT.toFixed(1)), du: Number(h.dragonUltT.toFixed(1)), dl: h.dragonUltLv || 0,
     tc: h.talentChoice
   }));
   const stSnap = structures.map(s => [Math.round(s.hp), s.dead ? 1 : 0]);
@@ -5617,12 +6571,12 @@ function mpGuestApplyState(snap) {
       if (h.lv !== hs.lv) { h.lv = hs.lv; recalcHero(h, false); }
       h.xp = hs.xp; h.xpNext = hs.xn; h.skillPts = hs.sp;
       if (hs.sk) h.skLv = hs.sk;
-      if (hs.cd) { h.cd.q = hs.cd.q; h.cd.w = hs.cd.w; h.cd.e = hs.cd.e; h.cd.r = hs.cd.r; }
-      h.dead = !!hs.d; h.respawnT = hs.rt; h.liftZ = hs.lz || 0;
+      if (hs.cd) { h.cd.q = hs.cd.q; h.cd.w = hs.cd.w; h.cd.e = hs.cd.e; h.cd.r = hs.cd.r; h.cd.d = hs.cd.d || 0; }
+      h.dead = !!hs.d; h.respawnT = hs.rt || 0; h.respawnMax = hs.rm || h.respawnMax || (HERO_RESPAWN_BASE + h.lv * 0.7); h.liftZ = hs.lz || 0;
       h.stunT = hs.st ? 0.3 : 0; h.trueSightT = hs.ts ? 0.5 : 0; h.blindT = hs.bl ? 0.5 : 0;
       h.souls = hs.so || 0; h.aoeBonus = hs.aoe || 0; h.innateAgiBonus = hs.iag || 0;
       h.freezeFieldT = hs.ff || 0; h.requiemT = hs.rq || 0;
-      h.stoneGuardT = hs.sg ? 1 : 0; h.treeT = hs.tr ? 1 : 0; h.frenzyT = hs.fr ? 1 : 0; h.rageBuffT = hs.rb ? 1 : 0;
+      h.stoneGuardT = hs.sg ? 1 : 0; h.treeHits = hs.tr || 0; h.treeMaxHits = hs.tm || 0; h.frenzyT = hs.fr ? 1 : 0; h.rageBuffT = hs.rb ? 1 : 0; h.wingsT = hs.wg || 0; h.dragonUltT = hs.du || 0; h.dragonUltLv = hs.dl || 0;
       if (hs.tc) h.talentChoice = hs.tc;
     }
   }
@@ -5678,11 +6632,12 @@ function beginMatchFromRoom() {
   }
 
   buildWaterways();
-  structures = buildStructuresLayout().map(s => ({ ...s, maxHp: s.hp, isStructure: true, dead: false, flash: 0, atkCd: 0, target: null, armor: 8, magicRes: 0.2 }));
+  buildHighGrounds();
+  structures = buildStructuresLayout().map(s => ({ ...s, maxHp: s.hp, isStructure: true, dead: false, flash: 0, atkCd: 0, target: null, armor: s.isAncient ? 12 : 8, magicRes: 0.2 }));
   buildJungleCamps(structures);
   buildForestAndRocks(structures);
 
-  units = []; heroes = []; projectiles = []; effects = []; floatTexts = []; galeWaves = [];
+  units = []; heroes = []; projectiles = []; effects = []; floatTexts = []; galeWaves = []; fireCones = []; hazardPools = []; thrownTrees = [];
   gameTime = 0; waveNum = 0; nextWaveT = 1.5;
   radKills = 0; direKills = 0;
   gameOver = false; paused = false; targetingSkill = null;
@@ -5905,8 +6860,18 @@ function handleCanvasTapOrClick(sx, sy, button) {
 
   if (targetingSkill) {
     if (button === 2) { targetingSkill = null; updateTargetHint(); return; }
-    const sk = player.def.skills[targetingSkill];
+    const sk = getActiveSkillDef(player, targetingSkill);
     const snap = resolveAimSnap(player, sk, wp.x, wp.y);
+    if (targetingSkill === 'atk') {
+      if (snap.aimTarget) {
+        issueAttackTarget(snap.aimTarget);
+        targetingSkill = null;
+        updateTargetHint();
+      } else {
+        showToast(T().msgPickEnemy);
+      }
+      return;
+    }
     executeSkill(player, targetingSkill, wp.x, wp.y, snap.aimTarget, snap.aimTree);
     return;
   }
@@ -5965,10 +6930,6 @@ window.addEventListener('pointermove', e => {
   if (moveStick.active && e.pointerId === moveStick.ptrId) {
     moveStick.x = e.clientX; moveStick.y = e.clientY;
   }
-  if (attackHold.active && e.pointerId === attackHold.ptrId) {
-    attackHold.cx = e.clientX; attackHold.cy = e.clientY;
-    if (dist(attackHold.sx, attackHold.sy, e.clientX, e.clientY) > 16) attackHold.moved = true;
-  }
 });
 window.addEventListener('pointerup', e => {
   if (skillHold.active && e.pointerId === skillHold.ptrId) {
@@ -5976,51 +6937,17 @@ window.addEventListener('pointerup', e => {
     return;
   }
   if (moveStick.active && e.pointerId === moveStick.ptrId) moveStick.active = false;
-  if (attackHold.active && e.pointerId === attackHold.ptrId) {
-    attackHold.active = false;
-    $('atkBtn').classList.remove('holding');
-    if (player && !player.dead && !paused && !layoutEditing) {
-      let best = null, bestUid = 0;
-      if (attackHold.moved) {
-        const wp = screenToWorld(e.clientX, e.clientY);
-        let bd = 90;
-        for (const u of units) {
-          if (u.dead || u.side === player.side) continue;
-          const d = dist(wp.x, wp.y, u.x, u.y);
-          if (d < bd) { bd = d; best = u; bestUid = u.uid; }
-        }
-        if (!best) {
-          for (let i = 0; i < structures.length; i++) {
-            const st = structures[i];
-            if (st.dead || st.side === player.side || !isStructureVulnerable(st)) continue;
-            if (dist(wp.x, wp.y, st.x, st.y) < st.r + 45) { best = st; bestUid = 100000 + i; break; }
-          }
-        }
-      } else {
-        best = findNearestEnemy(player, 680);
-        if (best) {
-          const si = structures.indexOf(best);
-          bestUid = si >= 0 ? (100000 + si) : best.uid;
-        }
-      }
-      if (best) {
-        if (mpNet && mpNet.role === 'guest') mpSendGuestAction({ atkUid: bestUid });
-        else { player.target = best; player.moveTarget = null; }
-      }
-    }
-  }
 });
 window.addEventListener('pointercancel', e => {
   if (skillHold.active && e.pointerId === skillHold.ptrId) endSkillHold(e, true);
   if (moveStick.active && e.pointerId === moveStick.ptrId) moveStick.active = false;
-  if (attackHold.active && e.pointerId === attackHold.ptrId) { attackHold.active = false; $('atkBtn').classList.remove('holding'); }
 });
 
 $('atkBtn').addEventListener('pointerdown', e => {
-  if (layoutEditing) return;
+  if (layoutEditing || e.button === 2) return;
   e.stopPropagation();
-  attackHold = { active: true, ptrId: e.pointerId, sx: e.clientX, sy: e.clientY, cx: e.clientX, cy: e.clientY, moved: false };
-  $('atkBtn').classList.add('holding');
+  e.preventDefault();
+  beginSkillHold('atk', e, $('atkBtn'));
 });
 
 for (const k of ['q','w','e','r']) {
@@ -6335,6 +7262,7 @@ function loop(ts) {
             h.x += (h._tx - h.x) * lerpK;
             h.y += (h._ty - h.y) * lerpK;
           }
+          if (h.dead && h.respawnT > 0) h.respawnT = Math.max(0, h.respawnT - realDt);
         }
         mpNet.inpAcc += realDt;
         if (mpNet.inpAcc >= 0.08) {
