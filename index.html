@@ -209,6 +209,8 @@
   .chat-msg b { color: #7dd3fc; }
   .chat-msg.sys { color: #fde047; font-style: italic; }
   .chat-form { display: flex; gap: 6px; }
+  .quick-chat { display: flex; flex-wrap: wrap; gap: 5px; }
+  .quick-chat button { padding: 5px 9px; border-radius: 8px; border: 1px solid rgba(148, 163, 184, 0.35); background: rgba(15, 23, 42, 0.95); color: #e2e8f0; font-size: 0.74rem; font-weight: 700; cursor: pointer; }
   .chat-form input { flex: 1; padding: 7px 10px; border-radius: 8px; border: 1px solid rgba(148, 163, 184, 0.35); background: rgba(15, 23, 42, 0.95); color: #fff; font-size: 0.78rem; outline: none; }
   .chat-form input:focus { border-color: var(--accent); }
 
@@ -544,6 +546,7 @@
 
 <!-- 1. Main Landing Menu -->
 <div id="mainMenu" class="screen-overlay screen-center">
+  <a href="https://vqha2014.github.io/" id="allGamesLink" style="position:absolute;top:14px;left:16px;color:#7dd3fc;font-weight:800;font-size:0.85rem;text-decoration:none;z-index:5">&#9666; All games</a>
   <div class="start-title">DOTA LANE</div>
   <div class="start-sub" id="mainSub">1-Lane 2v2 Arena · 6 Unique Heroes · STR / AGI / INT</div>
   <div class="menu-box">
@@ -655,6 +658,7 @@
   <div class="chat-panel hidden" id="lobbyChatPanel">
     <div class="chat-hdr"><span id="lblLobbyChat">ROOM CHAT</span><span id="lobbyChatHint" style="font-size:0.68rem;color:#94a3b8"></span></div>
     <div class="chat-log" id="lobbyChatLog"></div>
+    <div class="quick-chat hidden" id="lobbyQuick"></div>
     <form class="chat-form" id="lobbyChatForm">
       <input id="lobbyChatInput" maxlength="160" placeholder="Type a message..." autocomplete="off">
       <button type="submit" class="sm-btn" id="lobbyChatSendBtn">Send</button>
@@ -771,6 +775,7 @@
     <div id="gameChatBox" class="hidden">
       <div class="chat-hdr"><span id="lblGameChat">CHAT</span><button type="button" class="xs-btn" id="chatCloseBtn">✕</button></div>
       <div class="chat-log" id="gameChatLog"></div>
+      <div class="quick-chat hidden" id="gameQuick"></div>
       <form class="chat-form" id="gameChatForm">
         <input id="gameChatInput" maxlength="160" placeholder="Type a message..." autocomplete="off">
         <button type="submit" class="sm-btn" id="gameChatSendBtn">Send</button>
@@ -2463,6 +2468,7 @@ function handleDeath(u, killer) {
       $('endTitle').style.color = win ? '#4ade80' : '#f87171';
       $('endSub').textContent = T().scoreLine(fmtClock(gameTime), radKills, direKills);
       $('endOverlay').classList.remove('hidden');
+      setReplayLabel();
       return;
     }
     if (u.tier === 2) showToast(T().msgSuper(u.side === 'dire' ? 'Radiant' : 'Dire'));
@@ -5829,7 +5835,8 @@ function hideTooltip() { $('tooltip').classList.add('hidden'); }
 
 // ===== Firebase Realtime Networking (Rooms, Global Matchmaking, Live Chat & 2v2 Sync) =====
 const FB_URL = 'https://level-plus-b1948-default-rtdb.asia-southeast1.firebasedatabase.app';
-const FB_BASE = '/dotalane';
+// stored under /rooms/dotalane so it uses the database rule that is already open for /rooms
+const FB_BASE = '/rooms/dotalane';
 const ROOM_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const MY_PEER_ID = (() => {
   let s = '';
@@ -5846,11 +5853,11 @@ $('playerNameInput').addEventListener('input', () => {
   try { localStorage.setItem('dotaLaneName', playerName); } catch (e) {}
 });
 
-function fbApi(path, method, body) {
+function fbApi(path, method, body, query, keep) {
   const ctrl = typeof AbortController === 'function' ? new AbortController() : null;
   const tm = ctrl ? setTimeout(() => ctrl.abort(), 5500) : 0;
-  return fetch(FB_URL + FB_BASE + path + '.json', {
-    method: method || 'GET',
+  return fetch(FB_URL + FB_BASE + path + '.json' + (query || ''), {
+    method: method || 'GET', keepalive: !!keep,
     headers: { 'Content-Type': 'application/json' },
     body: body === undefined ? undefined : JSON.stringify(body),
     signal: ctrl ? ctrl.signal : undefined
@@ -6006,10 +6013,10 @@ function renderChatLogs() {
         div.textContent = m.txt;
       } else {
         const b = document.createElement('b');
-        b.textContent = `[${m.side === 'dire' ? 'D' : 'R'}] ${m.name}: `;
+        b.textContent = `[${m.side === 'dire' ? 'D' : 'R'}] ${cleanChat(String(m.name || 'Player').slice(0, 14))}: `;
         b.style.color = m.side === 'dire' ? '#f87171' : '#4ade80';
         const sp = document.createElement('span');
-        sp.textContent = m.txt;
+        sp.textContent = m.q ? quickText(m.q) : cleanChat(String(m.txt || '').slice(0, 160));
         div.append(b, sp);
       }
       logEl.appendChild(div);
@@ -6034,14 +6041,56 @@ function bindRoomChat(code) {
     for (const [k, v] of entries) {
       if (!v || seenChatKeys.has(k)) continue;
       seenChatKeys.add(k);
+      if (v.q ? !QUICK_KEYS.includes(v.q) : isPublicChat()) continue; // Global rooms: quick chat only
       appendChatMessage(v, false);
     }
   });
 }
 
+// Quick chat: the only way to talk with strangers in Global matches
+const QUICK_KEYS = ['hi', 'gl', 'help', 'push', 'back', 'nice', 'thanks', 'gg'];
+const QUICK_TXT = {
+  en: { hi: 'Hi!', gl: 'Good luck!', help: 'Help me!', push: "Let's push!", back: 'Fall back!', nice: 'Nice!', thanks: 'Thanks!', gg: 'GG!' },
+  vi: { hi: 'Chào!', gl: 'Chúc may mắn!', help: 'Cứu tôi!', push: 'Đẩy lên!', back: 'Lùi lại!', nice: 'Hay lắm!', thanks: 'Cảm ơn!', gg: 'GG!' }
+};
+const quickText = k => (QUICK_TXT[lang] || QUICK_TXT.en)[k] || '';
+const isPublicChat = () => !!(activeRoom && activeRoom.mode === 'public');
+// a short list of bad words for private-room chat (English + Vietnamese)
+const BAD_WORDS = ['fuck', 'shit', 'bitch', 'dick', 'cunt', 'nigg', 'dm ', 'dmm', 'đm', 'địt', 'đéo', 'lồn', 'buồi', 'cặc', 'vcl', 'vkl', 'clgt', 'đụ', 'ngu vl'];
+function cleanChat(t) {
+  let out = String(t || '');
+  for (const w of BAD_WORDS) out = out.replace(new RegExp(w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi'), m => '*'.repeat(m.length));
+  return out;
+}
+let lastChatAt = 0;
+function sendQuick(key) {
+  if (!activeRoom || !QUICK_KEYS.includes(key)) return;
+  if (Date.now() - lastChatAt < 1200) return;
+  lastChatAt = Date.now();
+  const mySlot = findMySlot();
+  const side = mySlot ? (mySlot.startsWith('dire') ? 'dire' : 'rad') : 'rad';
+  const payload = { pid: MY_PEER_ID, name: playerName, side, q: key, t: Date.now() };
+  if (activeRoom.online && activeRoom.code) fbApi('/rooms/' + activeRoom.code + '/chat', 'POST', payload);
+  else appendChatMessage(payload, false);
+}
+function buildQuickChat() {
+  const pub = isPublicChat();
+  for (const [boxId, formId] of [['lobbyQuick', 'lobbyChatForm'], ['gameQuick', 'gameChatForm']]) {
+    const box = $(boxId); if (!box) continue;
+    box.innerHTML = '';
+    for (const k of QUICK_KEYS) { const b = document.createElement('button'); b.type = 'button'; b.textContent = quickText(k); b.addEventListener('click', () => sendQuick(k)); box.appendChild(b); }
+    box.classList.toggle('hidden', !pub);
+    $(formId).classList.toggle('hidden', pub);
+  }
+  const hint = $('lobbyChatHint');
+  if (hint) hint.textContent = pub ? (lang === 'vi' ? 'Trận Global: chỉ dùng câu chat có sẵn' : 'Global match: quick chat only') : '';
+}
 function sendChatText(raw) {
-  const txt = String(raw || '').trim().slice(0, 160);
+  const txt = cleanChat(String(raw || '').trim().slice(0, 160));
   if (!txt || !activeRoom) return;
+  if (isPublicChat()) return; // no free text with strangers
+  if (Date.now() - lastChatAt < 1200) return;
+  lastChatAt = Date.now();
   const mySlot = findMySlot();
   const side = mySlot ? (mySlot.startsWith('dire') ? 'dire' : 'rad') : 'rad';
   const payload = { pid: MY_PEER_ID, name: playerName, side, txt, t: Date.now() };
@@ -6130,6 +6179,7 @@ function enterRoomUI() {
 
   $('fillBotsBtn').classList.toggle('hidden', !isHost);
   $('lobbyChatPanel').classList.toggle('hidden', !isMp);
+  buildQuickChat();
   $('playBtn').classList.toggle('hidden', !isHost);
 
   syncFormatButtonsUI();
@@ -6359,7 +6409,19 @@ async function openOnlineRoom(isPublic, fmtOverride) {
 async function startGlobalMatchmaking() {
   const wantFmt = selectedMpFormat;
   $('mpStatusMsg').textContent = T().msgSearching + ` (${wantFmt})`;
-  const allRooms = await fbApi('/rooms', 'GET');
+  // only the room codes (not every match's data), then each room's small "meta" and "slots"
+  const codes = await fbApi('/rooms', 'GET', undefined, '?shallow=true');
+  const allRooms = {};
+  if (codes && typeof codes === 'object') {
+    const now0 = Date.now();
+    await Promise.all(Object.keys(codes).slice(0, 60).map(async c => {
+      const meta = await fbApi('/rooms/' + c + '/meta', 'GET');
+      // a room nobody has kept alive for 10 minutes is dead: remove it
+      if (!meta || !meta.hb || now0 - meta.hb > 600000) { fbApi('/rooms/' + c, 'DELETE'); return; }
+      if (!meta.isPublic || meta.started || now0 - meta.hb > 45000) return;
+      allRooms[c] = { meta, slots: (await fbApi('/rooms/' + c + '/slots', 'GET')) || {} };
+    }));
+  }
   if (allRooms && typeof allRooms === 'object') {
     const now = Date.now();
     for (const [code, room] of Object.entries(allRooms)) {
@@ -6397,6 +6459,7 @@ async function joinPrivateRoomByCode(codeIn) {
   $('mpStatusMsg').textContent = T().msgJoiningRoom;
   const room = await fbApi('/rooms/' + code, 'GET');
   if (!room || !room.meta) { $('mpStatusMsg').textContent = T().msgRoomNotFound; return; }
+  if (!room.meta.hb || Date.now() - room.meta.hb > 45000) { $('mpStatusMsg').textContent = T().msgRoomNotFound; return; }
   if (room.meta.started) { $('mpStatusMsg').textContent = T().msgRoomStarted; return; }
   const roomFmt = room.meta.format || '2v2';
   const slots = room.slots || {};
@@ -6424,6 +6487,12 @@ function bindLobbyStreams() {
     activeRoom.hbTimer = setInterval(() => {
       if (activeRoom && activeRoom.online) fbApi('/rooms/' + code + '/meta', 'PATCH', { hb: Date.now() });
     }, 10000);
+  } else {
+    // guests: if the host stops sending a heartbeat for 40 s, the host is gone
+    activeRoom.lastHb = Date.now();
+    activeRoom.hbTimer = setInterval(() => {
+      if (activeRoom && activeRoom.role === 'guest' && Date.now() - (activeRoom.lastHb || 0) > 40000) leaveActiveRoom(T().msgHostLeft);
+    }, 5000);
   }
   activeRoom.streams.push(fbStream('/rooms/' + code + '/slots', data => {
     if (!activeRoom || running) return;
@@ -6436,11 +6505,14 @@ function bindLobbyStreams() {
       leaveActiveRoom(T().msgHostLeft);
       return;
     }
+    if (m && m.hb && m.hb !== activeRoom.seenHb) { activeRoom.seenHb = m.hb; activeRoom.lastHb = Date.now(); }
+    if (m && m.hb === 0 && activeRoom.role === 'guest') { leaveActiveRoom(T().msgHostLeft); return; }
     if (m && m.format && MATCH_FORMATS[m.format] && m.format !== activeRoom.format) {
       activeRoom.format = m.format;
       renderRoomSlots();
     }
-    if (m && m.started && activeRoom.role === 'guest' && !running) {
+    if (m && m.started && activeRoom.role === 'guest' && (!running || (m.match && m.match !== activeRoom.match))) {
+      activeRoom.match = m.match || 0;
       beginMatchFromRoom();
     }
   }));
@@ -6468,10 +6540,11 @@ function leaveActiveRoom(toastMsg) {
   if (toastMsg) showToast(toastMsg);
 }
 
-window.addEventListener('beforeunload', () => {
-  if (activeRoom && activeRoom.online && activeRoom.code && navigator.sendBeacon) {
+window.addEventListener('pagehide', () => {
+  if (activeRoom && activeRoom.online && activeRoom.code) {
     // Best-effort cleanup on tab close
-    if (activeRoom.role === 'host') fbApi('/rooms/' + activeRoom.code + '/meta', 'PATCH', { hb: 0 });
+    if (activeRoom.role === 'host') fbApi('/rooms/' + activeRoom.code, 'DELETE', undefined, '', true);
+    else { const k = findMySlot(); if (k) fbApi('/rooms/' + activeRoom.code + '/slots/' + k, 'DELETE', undefined, '', true); }
   }
 });
 
@@ -6550,13 +6623,16 @@ function mpHostPushState() {
   ]);
   const pSnap = projectiles.slice(0, 40).map(p => [Math.round(p.x), Math.round(p.y), p.col, p.r, p.isTower ? 1 : 0]);
   fbApi('/rooms/' + activeRoom.code + '/state', 'PUT', {
-    gt: Number(gameTime.toFixed(1)), wn: waveNum, rk: radKills, dk: direKills, go: gameOver ? 1 : 0,
+    m: activeRoom.match || 0, gt: Number(gameTime.toFixed(1)), wn: waveNum, rk: radKills, dk: direKills, go: gameOver ? 1 : 0,
     h: hSnap, st: stSnap, c: cSnap, p: pSnap
   });
 }
 
 function mpGuestApplyState(snap) {
   if (!snap || !mpNet || mpNet.role !== 'guest') return;
+  // ignore a leftover snapshot from the previous match
+  if (snap.m !== undefined && activeRoom && activeRoom.match && snap.m !== activeRoom.match) return;
+  mpNet.lastState = performance.now();
   gameTime = snap.gt || gameTime;
   waveNum = snap.wn || waveNum;
   radKills = snap.rk || 0;
@@ -6606,6 +6682,7 @@ function mpGuestApplyState(snap) {
     $('endTitle').style.color = win ? '#4ade80' : '#f87171';
     $('endSub').textContent = T().scoreLine(fmtClock(gameTime), radKills, direKills);
     $('endOverlay').classList.remove('hidden');
+    setReplayLabel();
   }
 }
 
@@ -6626,8 +6703,9 @@ function beginMatchFromRoom() {
       slots[missingSide] = { type: 'bot', name: `Bot ${HERO_DEFS[bh].name}`, hero: bh };
       syncRoomSlotsToServer();
     }
+    activeRoom.match = (activeRoom.match || 0) + 1;
     if (activeRoom.online && activeRoom.code) {
-      fbApi('/rooms/' + activeRoom.code + '/meta', 'PATCH', { started: true, format: activeRoom.format || '2v2', hb: Date.now() });
+      fbApi('/rooms/' + activeRoom.code + '/meta', 'PATCH', { started: true, match: activeRoom.match, format: activeRoom.format || '2v2', hb: Date.now() });
     }
   }
 
@@ -6670,7 +6748,7 @@ function beginMatchFromRoom() {
   closeMpNet();
   const isMp = activeRoom.mode === 'private' || activeRoom.mode === 'public';
   if (isMp && activeRoom.online && activeRoom.code) {
-    mpNet = { role: activeRoom.role, code: activeRoom.code, streams: [], syncAcc: 0, inpAcc: 0, seq: 0 };
+    mpNet = { role: activeRoom.role, code: activeRoom.code, streams: [], syncAcc: 0, inpAcc: 0, seq: 0, lastState: performance.now(), lastMove: '', moveAt: 0 };
     if (activeRoom.role === 'host') {
       mpNet.streams.push(fbStream('/rooms/' + activeRoom.code + '/inputs', mpHostApplyGuestInputs));
     } else {
@@ -7161,6 +7239,7 @@ $('backMenuBtn').addEventListener('click', () => {
   leaveActiveRoom('');
 });
 $('playBtn').addEventListener('click', beginMatchFromRoom);
+function setReplayLabel() { const b = $('replayBtn'); if (b) b.textContent = activeRoom && activeRoom.online && activeRoom.role === 'guest' ? T().leave : T().playAgain; }
 $('replayBtn').addEventListener('click', () => {
   if (activeRoom && activeRoom.role === 'host') beginMatchFromRoom();
   else leaveActiveRoom('');
@@ -7274,18 +7353,25 @@ function loop(ts) {
             const d = Math.hypot(dx, dy);
             if (d > 8) { mx = dx / d; my = dy / d; }
           }
-          mpGuestSendMove(mx, my);
+          const mk = mx.toFixed(2) + ',' + my.toFixed(2), nowM = performance.now();
+          if (mk !== mpNet.lastMove || nowM - mpNet.moveAt > 1000) { mpNet.lastMove = mk; mpNet.moveAt = nowM; mpGuestSendMove(mx, my); }
+          // no snapshot from the host for 8 s: the host is gone
+          if (nowM - (mpNet.lastState || nowM) > 8000) { leaveActiveRoom(T().msgHostLeft); return requestAnimationFrame(loop); }
         }
       } else {
         updateSim(realDt);
         if (mpNet && mpNet.role === 'host') {
           mpNet.syncAcc += realDt;
-          if (mpNet.syncAcc >= 0.1) {
+          if (mpNet.syncAcc >= 0.125) {
             mpNet.syncAcc = 0;
             mpHostPushState();
           }
         }
       }
+    } else if (mpNet && mpNet.role === 'host' && !gameOver) {
+      // paused: keep telling the guests the match is alive
+      mpNet.syncAcc += realDt;
+      if (mpNet.syncAcc >= 1) { mpNet.syncAcc = 0; mpHostPushState(); }
     }
     if (cam.locked && player) {
       cam.tx = player.x; cam.ty = player.y;
