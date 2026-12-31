@@ -22,9 +22,11 @@
     width: 100%; height: 100%; overflow: hidden;
     background: var(--bg); color: var(--text);
     font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
-    user-select: none; -webkit-user-select: none; touch-action: none;
+    user-select: none; -webkit-user-select: none; touch-action: manipulation;
   }
-  #cv { position: fixed; inset: 0; width: 100%; height: 100%; display: block; cursor: crosshair; }
+  button { touch-action: manipulation; pointer-events: auto; }
+  input, textarea { user-select: text; -webkit-user-select: text; touch-action: auto; pointer-events: auto; }
+  #cv { position: fixed; inset: 0; width: 100%; height: 100%; display: block; cursor: crosshair; touch-action: none; }
   .hidden { display: none !important; }
 
   /* ===== Hero Select Screen ===== */
@@ -110,16 +112,36 @@
   .txt-input:focus { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.2); }
   .menu-btn {
     padding: 13px 18px; border-radius: 11px; border: 2px solid var(--mc, var(--accent));
+    background: rgba(15, 23, 42, 0.92);
     background: linear-gradient(135deg, color-mix(in srgb, var(--mc, #38bdf8) 22%, rgba(15,23,42,0.92)), rgba(15,23,42,0.94));
     color: #fff; font-weight: 900; font-size: 0.98rem; letter-spacing: 0.08em;
     cursor: pointer; text-align: center; transition: transform 0.12s, box-shadow 0.12s;
+    position: relative; z-index: 2; touch-action: manipulation; pointer-events: auto;
   }
-  .menu-btn:hover { transform: translateY(-1px); box-shadow: 0 0 20px color-mix(in srgb, var(--mc, #38bdf8) 38%, transparent); }
+  .menu-btn:hover { transform: translateY(-1px); box-shadow: 0 0 20px rgba(56, 189, 248, 0.35); }
   .menu-btn:active { transform: scale(0.98); }
+  .menu-btn span, .menu-btn small { pointer-events: none; }
   .menu-btn small { display: block; font-size: 0.7rem; font-weight: 600; color: #cbd5e1; letter-spacing: 0.02em; margin-top: 3px; }
   .menu-sub-row { display: flex; gap: 8px; }
   .menu-sub-row .txt-input { text-transform: uppercase; letter-spacing: 0.18em; text-align: center; font-size: 1rem; }
   .status-line { font-size: 0.78rem; color: #fde047; text-align: center; min-height: 1.2em; font-weight: 700; }
+  .fmt-bar { display: flex; align-items: center; justify-content: center; gap: 6px; flex-wrap: wrap; }
+  .fmt-lbl { font-size: 0.72rem; font-weight: 800; color: var(--muted); letter-spacing: 0.06em; margin-right: 2px; }
+  .fmt-pill {
+    padding: 5px 11px; border-radius: 8px; border: 1.5px solid rgba(148, 163, 184, 0.35);
+    background: rgba(15, 23, 42, 0.92); color: #cbd5e1; font-size: 0.75rem; font-weight: 900;
+    letter-spacing: 0.06em; cursor: pointer; transition: all 0.12s;
+  }
+  .fmt-pill:hover { border-color: var(--accent); color: #fff; }
+  .fmt-pill.on {
+    border-color: var(--gold); background: rgba(250, 204, 21, 0.2); color: #fef08a;
+    box-shadow: 0 0 12px rgba(250, 204, 21, 0.3);
+  }
+  .fmt-pill:disabled { opacity: 0.55; cursor: default; }
+  #matchFmtHud {
+    font-size: 0.68rem; padding: 2px 7px; border-radius: 999px;
+    background: rgba(250, 204, 21, 0.16); border: 1px solid rgba(250, 204, 21, 0.5); color: #fde047;
+  }
 
   /* Room Top Bar & 2v2 Team Slots */
   .room-top {
@@ -216,7 +238,7 @@
 
   /* ===== HUD Widgets (Draggable in Layout Mode) ===== */
   #hudLayer { position: fixed; inset: 0; pointer-events: none; z-index: 10; }
-  .hud-widget { position: fixed; pointer-events: auto; }
+  .hud-widget { position: fixed; pointer-events: auto; touch-action: none; }
   body.layout-edit .hud-widget {
     outline: 2px dashed #facc15; outline-offset: 4px; cursor: grab !important;
     background: rgba(250, 204, 21, 0.08); border-radius: 12px;
@@ -479,15 +501,15 @@
       <label for="playerNameInput" id="lblPlayerName">Name:</label>
       <input class="txt-input" id="playerNameInput" maxlength="14" placeholder="Player">
     </div>
-    <button class="menu-btn" id="menuBotBtn" style="--mc:#22c55e">
+    <button type="button" class="menu-btn" id="menuBotBtn" style="--mc:#22c55e">
       <span id="btnTxtBot">PLAY VS BOT</span>
       <small id="btnSubBot">Private room with you as the only human player</small>
     </button>
-    <button class="menu-btn" id="menuMpBtn" style="--mc:#38bdf8">
+    <button type="button" class="menu-btn" id="menuMpBtn" style="--mc:#38bdf8">
       <span id="btnTxtMp">MULTIPLAYER</span>
       <small id="btnSubMp">Global Matchmaking or Private Room with friends (up to 2v2)</small>
     </button>
-    <button class="menu-btn" id="menuSettingsBtn" style="--mc:#facc15">
+    <button type="button" class="menu-btn" id="menuSettingsBtn" style="--mc:#facc15">
       <span id="btnTxtMenuSet">SETTINGS</span>
       <small id="btnSubMenuSet">Language (English / Tiếng Việt), Audio &amp; HUD options</small>
     </button>
@@ -500,19 +522,26 @@
   <div class="start-sub" id="mpSub">Choose Global Matchmaking or Private Room (2v2 · Live Chat)</div>
   <div class="menu-box">
     <div id="mpChoicePane" style="display:flex;flex-direction:column;gap:12px;">
-      <button class="menu-btn" id="mpGlobalBtn" style="--mc:#38bdf8">
+      <div class="fmt-bar" id="mpFmtBar">
+        <span class="fmt-lbl" id="lblMpFmt">FORMAT:</span>
+        <button type="button" class="fmt-pill" data-mpfmt="1v1">1v1</button>
+        <button type="button" class="fmt-pill" data-mpfmt="2v1">2v1</button>
+        <button type="button" class="fmt-pill" data-mpfmt="1v2">1v2</button>
+        <button type="button" class="fmt-pill on" data-mpfmt="2v2">2v2</button>
+      </div>
+      <button type="button" class="menu-btn" id="mpGlobalBtn" style="--mc:#38bdf8">
         <span id="btnTxtGlobal">START (GLOBAL MATCH)</span>
         <small id="btnSubGlobal">Auto-find a worldwide match · Level-up cheats disabled</small>
       </button>
-      <button class="menu-btn" id="mpPrivateBtn" style="--mc:#c084fc">
+      <button type="button" class="menu-btn" id="mpPrivateBtn" style="--mc:#c084fc">
         <span id="btnTxtPrivate">PRIVATE ROOM</span>
         <small id="btnSubPrivate">Open a room with a shareable code or join a friend</small>
       </button>
-      <button class="sm-btn danger" id="mpBackMainBtn" style="align-self:center;margin-top:4px;">← Back</button>
+      <button type="button" class="sm-btn danger" id="mpBackMainBtn" style="align-self:center;margin-top:4px;">← Back</button>
     </div>
 
     <div id="privateChoicePane" class="hidden" style="display:flex;flex-direction:column;gap:12px;">
-      <button class="menu-btn" id="openRoomBtn" style="--mc:#22c55e">
+      <button type="button" class="menu-btn" id="openRoomBtn" style="--mc:#22c55e">
         <span id="btnTxtOpenRoom">OPEN ROOM</span>
         <small id="btnSubOpenRoom">Create a private room with a 4-character code to share</small>
       </button>
@@ -520,10 +549,10 @@
         <div id="lblJoinCode" style="font-size:0.78rem;font-weight:800;color:#cbd5e1;margin-bottom:6px;">JOIN ROOM BY CODE</div>
         <div class="menu-sub-row">
           <input class="txt-input" id="roomCodeInput" maxlength="4" placeholder="CODE">
-          <button class="sm-btn" id="joinRoomBtn">JOIN</button>
+          <button type="button" class="sm-btn" id="joinRoomBtn">JOIN</button>
         </div>
       </div>
-      <button class="sm-btn danger" id="privBackMpBtn" style="align-self:center;">← Back</button>
+      <button type="button" class="sm-btn danger" id="privBackMpBtn" style="align-self:center;">← Back</button>
     </div>
 
     <div class="status-line" id="mpStatusMsg"></div>
@@ -535,14 +564,20 @@
   <div class="room-top">
     <div class="room-title-grp">
       <span class="room-badge" id="roomModeBadge">PLAY VS BOT</span>
+      <div class="fmt-bar" id="roomFmtBar">
+        <button type="button" class="fmt-pill" data-rfmt="1v1">1v1</button>
+        <button type="button" class="fmt-pill" data-rfmt="2v1">2v1</button>
+        <button type="button" class="fmt-pill" data-rfmt="1v2">1v2</button>
+        <button type="button" class="fmt-pill" data-rfmt="2v2">2v2</button>
+      </div>
       <span class="room-code-pill hidden" id="roomCodeDisplay">ABCD</span>
-      <button class="sm-btn warn hidden" id="copyCodeBtn">Copy Code</button>
-      <button class="sm-btn hidden" id="copyLinkBtn">Share Link</button>
+      <button type="button" class="sm-btn warn hidden" id="copyCodeBtn">Copy Code</button>
+      <button type="button" class="sm-btn hidden" id="copyLinkBtn">Share Link</button>
     </div>
     <div class="room-actions">
-      <button class="sm-btn warn" id="fillBotsBtn">Fill Empty with Bots</button>
-      <button class="sm-btn" id="roomSettingsBtn">⚙ Settings</button>
-      <button class="sm-btn danger" id="leaveRoomBtn">Leave</button>
+      <button type="button" class="sm-btn warn" id="fillBotsBtn">Fill Empty with Bots</button>
+      <button type="button" class="sm-btn" id="roomSettingsBtn">⚙ Settings</button>
+      <button type="button" class="sm-btn danger" id="leaveRoomBtn">Leave</button>
     </div>
   </div>
 
@@ -553,14 +588,14 @@
     <div class="team-box" style="--tc:#22c55e">
       <div class="team-hdr">
         <span id="hdrRadTeam">RADIANT (0/2)</span>
-        <button class="xs-btn" id="joinRadBtn">Join Radiant</button>
+        <button type="button" class="xs-btn" id="joinRadBtn">Join Radiant</button>
       </div>
       <div id="radSlots"></div>
     </div>
     <div class="team-box" style="--tc:#ef4444">
       <div class="team-hdr">
         <span id="hdrDireTeam">DIRE (0/2)</span>
-        <button class="xs-btn" id="joinDireBtn">Join Dire</button>
+        <button type="button" class="xs-btn" id="joinDireBtn">Join Dire</button>
       </div>
       <div id="direSlots"></div>
     </div>
@@ -578,7 +613,7 @@
 
   <div class="start-sub" id="heroSelectSub" style="margin:2px 0 10px;">Select your Hero · 1 STR = 5 HP · 1 AGI = 1 AS &amp; 0.1 Armor · 1 INT = 2 Mana · 1 Primary = +1 Base Dmg</div>
   <div class="hero-grid" id="heroGrid"></div>
-  <button class="primary-btn" id="playBtn">START MATCH</button>
+  <button type="button" class="primary-btn" id="playBtn">START MATCH</button>
   <div class="ctrl-hint" id="ctrlHint"></div>
 </div>
 
@@ -586,6 +621,7 @@
 <div id="hudLayer" class="hidden">
   <div id="topInfo">
     <span class="score-rad" id="radScore">RADIANT 0</span>
+    <span id="matchFmtHud">1v1</span>
     <span id="clockTxt">00:00</span>
     <span id="waveInfo">WAVE 1</span>
     <span class="score-dire" id="direScore">0 DIRE</span>
@@ -609,15 +645,15 @@
   <div id="wMinimap" class="hud-widget" data-wid="minimap">
     <canvas id="mmCv" width="162" height="162"></canvas>
     <div class="mm-bar">
-      <button class="mm-btn on" id="camLockBtn">🔒 Khóa</button>
-      <button class="mm-btn" id="camCenterBtn">Về tướng</button>
+      <button type="button" class="mm-btn on" id="camLockBtn">🔒 Khóa</button>
+      <button type="button" class="mm-btn" id="camCenterBtn">Về tướng</button>
     </div>
   </div>
 
   <!-- Top-Right: Pause & Settings -->
   <div id="wTopRight" class="hud-widget" data-wid="topRight">
-    <button class="icon-btn" id="pauseBtn" title="Tạm dừng (P)">II</button>
-    <button class="icon-btn" id="settingsBtn" title="Cài đặt">⚙</button>
+    <button type="button" class="icon-btn" id="pauseBtn" title="Tạm dừng (P)">II</button>
+    <button type="button" class="icon-btn" id="settingsBtn" title="Cài đặt">⚙</button>
   </div>
 
   <!-- Bottom-Right: Skills + Attack -->
@@ -669,7 +705,7 @@
         </button>
         <div class="sk-pips" id="pipsE"></div>
       </div>
-      <button id="atkBtn" title="Chạm: đánh gần nhất · Giữ & kéo thả vào mục tiêu">⚔️<br>ĐÁNH</button>
+      <button type="button" id="atkBtn" title="Chạm: đánh gần nhất · Giữ & kéo thả vào mục tiêu">⚔️<br>ĐÁNH</button>
     </div>
   </div>
 
@@ -699,9 +735,9 @@
 <!-- Layout Edit Bar -->
 <div id="layoutBar" class="hidden">
   <span id="layoutBarTxt">DRAG HUD WIDGETS TO REPOSITION</span>
-  <button class="sm-btn" id="layoutSaveBtn">Save &amp; Exit</button>
-  <button class="sm-btn warn" id="layoutResetBtn">Reset Default</button>
-  <button class="sm-btn danger" id="layoutCancelBtn">Cancel</button>
+  <button type="button" class="sm-btn" id="layoutSaveBtn">Save &amp; Exit</button>
+  <button type="button" class="sm-btn warn" id="layoutResetBtn">Reset Default</button>
+  <button type="button" class="sm-btn danger" id="layoutCancelBtn">Cancel</button>
 </div>
 
 <!-- Talent Tree Modal -->
@@ -709,14 +745,14 @@
   <div class="modal-box" id="talentBox">
     <div class="modal-hdr">
       <h3 id="talentTitle">TALENT TREE (LV 10 / 12 / 15 &amp; 16 / 18 / 20)</h3>
-      <button class="x-btn" id="talentCloseX">×</button>
+      <button type="button" class="x-btn" id="talentCloseX">×</button>
     </div>
     <p id="talentDesc" style="font-size:0.75rem;color:#94a3b8;margin-bottom:12px;">
       Pick 1 of 2 branches at Lv 10, 12, 15. Unlock the remaining branch at Lv 16, 18, 20!
     </p>
     <div id="talentBody"></div>
     <div style="text-align:center;margin-top:12px;">
-      <button class="sm-btn" id="talentCloseBtn">Close</button>
+      <button type="button" class="sm-btn" id="talentCloseBtn">Close</button>
     </div>
   </div>
 </div>
@@ -726,49 +762,49 @@
   <div class="modal-box">
     <div class="modal-hdr">
       <h3 id="settingsTitle">SETTINGS &amp; PAUSE</h3>
-      <button class="x-btn" id="settingsCloseX">×</button>
+      <button type="button" class="x-btn" id="settingsCloseX">×</button>
     </div>
     <div class="set-row">
       <span id="lblLang">Language</span>
-      <button class="sm-btn" id="toggleLangBtn">English</button>
+      <button type="button" class="sm-btn" id="toggleLangBtn">English</button>
     </div>
     <div class="set-row" id="rowLayoutEdit">
       <span id="lblEditLayout">Customize HUD &amp; Minimap Layout</span>
-      <button class="sm-btn warn" id="editLayoutBtn">Edit Layout</button>
+      <button type="button" class="sm-btn warn" id="editLayoutBtn">Edit Layout</button>
     </div>
     <div class="set-row">
       <span id="lblSkillIcons">Show Skill Button Backgrounds</span>
-      <button class="sm-btn" id="toggleIconsBtn">ON</button>
+      <button type="button" class="sm-btn" id="toggleIconsBtn">ON</button>
     </div>
     <div class="set-row">
       <span id="lblShowD">Show D Button (Innate Active)</span>
-      <button class="sm-btn" id="toggleDBtn">Auto</button>
+      <button type="button" class="sm-btn" id="toggleDBtn">Auto</button>
     </div>
     <div class="set-row">
       <span id="lblSfx">Web Audio SFX</span>
-      <button class="sm-btn" id="toggleSfxBtn">ON</button>
+      <button type="button" class="sm-btn" id="toggleSfxBtn">ON</button>
     </div>
     <div class="set-row" id="rowSandboxPlayer">
       <span id="lblSandbox">Sandbox Level &amp; Wave</span>
       <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;">
-        <button class="sm-btn" id="sbWave30">Wave 30</button>
-        <button class="sm-btn" id="sbLvlUp">+1 LV</button>
-        <button class="sm-btn" id="sbMaxLvl">LV 20</button>
+        <button type="button" class="sm-btn" id="sbWave30">Wave 30</button>
+        <button type="button" class="sm-btn" id="sbLvlUp">+1 LV</button>
+        <button type="button" class="sm-btn" id="sbMaxLvl">LV 20</button>
       </div>
     </div>
     <div class="set-row" id="rowSandboxBot">
       <span id="sbBotLabel">Level Up Bots</span>
       <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;">
-        <button class="sm-btn warn" id="sbBotLvlUp">Bot +1 LV</button>
-        <button class="sm-btn warn" id="sbBotMaxLvl">Bot LV 20</button>
+        <button type="button" class="sm-btn warn" id="sbBotLvlUp">Bot +1 LV</button>
+        <button type="button" class="sm-btn warn" id="sbBotMaxLvl">Bot LV 20</button>
       </div>
     </div>
     <div id="globalNoCheatNote" class="hidden" style="font-size:0.74rem;color:#94a3b8;padding:8px 0;text-align:center;">
       Level-up controls are disabled in Global Matchmaking.
     </div>
     <div style="display:flex;justify-content:center;gap:10px;margin-top:14px;">
-      <button class="sm-btn" id="resumeBtn">Resume</button>
-      <button class="sm-btn danger" id="backMenuBtn">Leave Match</button>
+      <button type="button" class="sm-btn" id="resumeBtn">Resume</button>
+      <button type="button" class="sm-btn danger" id="backMenuBtn">Leave Match</button>
     </div>
   </div>
 </div>
@@ -777,7 +813,7 @@
 <div id="endOverlay" class="hidden">
   <div id="endTitle">CHIẾN THẮNG!</div>
   <div id="endSub" style="color:#cbd5e1;font-size:0.95rem;"></div>
-  <button class="primary-btn" id="replayBtn">CHƠI LẠI</button>
+  <button type="button" class="primary-btn" id="replayBtn">CHƠI LẠI</button>
 </div>
 
 <script>
@@ -846,12 +882,14 @@ try {
 
 const I18N = {
   en: {
-    mainSub: '1-Lane 2v2 Arena · 1 STR = 5 HP · 1 AGI = 1 AS & 0.1 Armor · 1 INT = 2 Mana · 1 Primary = +1 Base Dmg',
+    mainSub: '1-Lane Arena (1v1 · 2v1 · 1v2 · 2v2) · 1 STR = 5 HP · 1 AGI = 1 AS & 0.1 Armor · 1 INT = 2 Mana · 1 Primary = +1 Base Dmg',
+    fmtLabel: 'MODE:',
+    fmtChanged: f => `Match format set to ${f}!`,
     nameLabel: 'Name:',
     playBot: 'PLAY VS BOT',
     playBotSub: 'Enter a private room with only you as human player (level-up allowed)',
     multiplayer: 'MULTIPLAYER',
-    multiplayerSub: 'Global Matchmaking or Private Room with friends (up to 2v2 · Live Chat)',
+    multiplayerSub: 'Global Matchmaking or Private Room with friends (1v1 / 2v1 / 1v2 / 2v2 · Live Chat)',
     settings: 'SETTINGS',
     settingsSub: 'Language (English / Tiếng Việt), Audio & HUD options',
     mpSub: 'Choose Global Matchmaking or Private Room (up to 2v2 · Live Chat)',
@@ -959,7 +997,7 @@ const I18N = {
     msgNeedCode: 'Enter a valid 4-character room code.',
     msgRoomNotFound: 'Room not found. Check the code with the host.',
     msgRoomStarted: 'That match has already started.',
-    msgRoomFull: 'That room is full (4/4 players).',
+    msgRoomFull: 'That room is full.',
     msgServerFallback: 'Server unreachable — switched to local offline room.',
     msgCodeCopied: c => `Room code ${c} copied!`,
     msgLinkCopied: 'Shareable invite link copied!',
@@ -1000,12 +1038,14 @@ const I18N = {
     }
   },
   vi: {
-    mainSub: 'Đấu trường 1-Lane 2v2 · 1 STR = 5 HP · 1 AGI = 1 AS & 0.1 Giáp · 1 INT = 2 Mana · 1 Chỉ số chính = +1 Dam cơ bản',
+    mainSub: 'Đấu trường 1-Lane (1v1 · 2v1 · 1v2 · 2v2) · 1 STR = 5 HP · 1 AGI = 1 AS & 0.1 Giáp · 1 INT = 2 Mana · 1 Chỉ số chính = +1 Dam cơ bản',
+    fmtLabel: 'CHẾ ĐỘ:',
+    fmtChanged: f => `Đã đổi chế độ sang ${f}!`,
     nameLabel: 'Tên:',
     playBot: 'CHƠI VỚI BOT',
     playBotSub: 'Vào phòng riêng chỉ có bạn là người chơi (được tăng LV trong cài đặt)',
     multiplayer: 'MULTIPLAYER',
-    multiplayerSub: 'Tìm trận toàn cầu hoặc phòng riêng chơi cùng bạn bè (tối đa 2v2 · Có Chat)',
+    multiplayerSub: 'Tìm trận toàn cầu hoặc phòng riêng cùng bạn bè (1v1 / 2v1 / 1v2 / 2v2 · Có Chat)',
     settings: 'CÀI ĐẶT',
     settingsSub: 'Đổi ngôn ngữ (English / Tiếng Việt), âm thanh & tùy chọn HUD',
     mpSub: 'Chọn Tìm trận toàn cầu hoặc Phòng riêng (tối đa 2v2 · Có Chat)',
@@ -1113,7 +1153,7 @@ const I18N = {
     msgNeedCode: 'Hãy nhập mã phòng gồm 4 ký tự.',
     msgRoomNotFound: 'Không tìm thấy phòng. Hãy kiểm tra lại mã với chủ phòng.',
     msgRoomStarted: 'Trận đấu này đã bắt đầu rồi.',
-    msgRoomFull: 'Phòng đã đầy (4/4 người chơi).',
+    msgRoomFull: 'Phòng đã đầy chỗ.',
     msgServerFallback: 'Không kết nối được máy chủ — chuyển sang phòng nội bộ.',
     msgCodeCopied: c => `Đã sao chép mã phòng ${c}!`,
     msgLinkCopied: 'Đã sao chép link mời bạn bè!',
@@ -1123,8 +1163,8 @@ const I18N = {
     msgBotLvled: lv => `Đã tăng cấp tất cả Bot (lên LV ${lv})!`,
     msgNoBots: 'Trận này không có Bot nào.',
     msgGlobalNoCheat: 'Không thể tăng cấp trong Cài đặt khi chơi Tìm trận toàn cầu!',
-    interrupted: T().interrupted,
-    chargeInterrupted: T().chargeInterrupted,
+    interrupted: 'BỊ NGẮT CHIÊU!',
+    chargeInterrupted: 'BỊ NGẮT GỒNG!',
     miss: 'TRƯỢT!',
     slowed: 'LÀM CHẬM!',
     attrPeak: {
@@ -1941,11 +1981,11 @@ function createLaneCreep(kind, side, tierUpgrade) {
   const multHp = tierUpgrade === 2 ? 2.15 : tierUpgrade === 1 ? 1.5 : 1;
   const multDmg = tierUpgrade === 2 ? 1.85 : tierUpgrade === 1 ? 1.38 : 1;
   const cfg = {
-    sword:  { r: 14, hp: 230, dmg: 17, armor: 2, range: 52, speed: 155, bat: 1.25, xp: 45 },
+    sword:  { r: 14, hp: 230, dmg: 17, armor: 2, range: 58, speed: 155, bat: 1.25, xp: 45 },
     archer: { r: 13, hp: 145, dmg: 22, armor: 0.5, range: 270, speed: 155, bat: 1.35, xp: 52 },
     mage:   { r: 14, hp: 170, dmg: 19, armor: 1, range: 250, speed: 150, bat: 1.45, xp: 64 },
-    lancer: { r: 16, hp: 310, dmg: 21, armor: 4, range: 72, speed: 152, bat: 1.30, xp: 75 },
-    dagger: { r: 10, hp: 95,  dmg: 14, armor: 0, range: 44, speed: 185, bat: 0.95, xp: 18 }
+    lancer: { r: 16, hp: 310, dmg: 21, armor: 4, range: 76, speed: 152, bat: 1.30, xp: 75 },
+    dagger: { r: 10, hp: 95,  dmg: 14, armor: 0, range: 50, speed: 185, bat: 0.95, xp: 18 }
   }[kind];
   return {
     uid: nextUid++, isCreep: true, kind, side, tierUpgrade,
@@ -1975,9 +2015,16 @@ function spawnWave() {
   if (waveNum % 3 === 0) list.push('mage');
   if (waveNum % 5 === 0) list.push('lancer');
 
-  for (const kind of list) {
-    units.push(createLaneCreep(kind, 'rad', radUp));
-    units.push(createLaneCreep(kind, 'dire', direUp));
+  // Spread creeps into a tidy formation so solid body-blocking starts clean
+  const n = list.length;
+  for (let i = 0; i < n; i++) {
+    const kind = list[i];
+    const sideOff = (i - (n - 1) / 2) * 32;
+    const rc = createLaneCreep(kind, 'rad', radUp);
+    rc.x += sideOff * 0.707; rc.y += sideOff * 0.707;
+    const dc = createLaneCreep(kind, 'dire', direUp);
+    dc.x += sideOff * 0.707; dc.y += sideOff * 0.707;
+    units.push(rc, dc);
   }
   if (waveNum % 30 === 0) showToast(T().msgWave30(waveNum));
 }
@@ -2644,6 +2691,7 @@ function executeSkill(h, key, wx, wy, targetUnit, targetTree) {
       h.x = clamp(wx, h.r + 30, WORLD - h.r - 30);
       h.y = clamp(wy, h.r + 30, WORLD - h.r - 30);
       resolveSolidObstacles(h);
+      resolveUnitCollisions(0);
       h.moveTarget = null;
       h.blinkMsT = 3.5;
       h.blinkMs = [0, 0.20, 0.26, 0.32, 0.38][lv];
@@ -2723,9 +2771,9 @@ function executeSkill(h, key, wx, wy, targetUnit, targetTree) {
   return true;
 }
 
-// ===== Collision with Solid Trees & Rocks =====
-function resolveSolidObstacles(u) {
-  for (let pass = 0; pass < 3; pass++) {
+// ===== Collision with Solid Trees, Rocks, Structures & Unit Body-Blocking =====
+function resolveSolidObstacles(u, passes = 3) {
+  for (let pass = 0; pass < passes; pass++) {
     for (const tr of trees) {
       if (!tr.alive) continue;
       const dx = u.x - tr.x, dy = u.y - tr.y;
@@ -2761,6 +2809,100 @@ function resolveSolidObstacles(u) {
   }
   u.x = clamp(u.x, u.r + 30, WORLD - u.r - 30);
   u.y = clamp(u.y, u.r + 30, WORLD - u.r - 30);
+}
+
+function isUnitPhased(u) {
+  if (!u || u.dead) return true;
+  if ((u.liftZ || 0) > 4) return true; // Airborne during Leap or lifted by Pulverize
+  if (u.onslaught && u.onslaught.phase === 'dash') return true; // Plows through units during Onslaught dash
+  return false;
+}
+
+function getUnitInvMass(u) {
+  if (u.isWard) return 0; // Stationary Plague Wards act as solid body-blockers
+  if (u.isHero) {
+    // Channeling / charging / pulverizing heroes hold their ground firmly
+    if (u.freezeFieldT > 0 || u.requiemT > 0 || (u.onslaught && u.onslaught.phase === 'charge') || u.pulverize) return 0;
+    return 1 / 3.6; // Heavy mass so heroes can reliably body-block creeps & block enemy heroes
+  }
+  if (u.isNeutral && u.tier === 'ancient') return 1 / 2.8;
+  if (u.kind === 'lancer') return 1 / 1.5;
+  return 1.0;
+}
+
+function resolveUnitCollisions(dt) {
+  const solid = [];
+  for (let i = 0; i < units.length; i++) {
+    const u = units[i];
+    if (!isUnitPhased(u)) solid.push(u);
+  }
+  const n = solid.length;
+  if (n < 2) return;
+
+  const moved = new Uint8Array(n);
+  for (let pass = 0; pass < 3; pass++) {
+    for (let i = 0; i < n; i++) {
+      const a = solid[i];
+      const ra = a.r * 0.94;
+      const invA = getUnitInvMass(a);
+      for (let j = i + 1; j < n; j++) {
+        const b = solid[j];
+        const minD = ra + b.r * 0.94;
+        let dx = b.x - a.x, dy = b.y - a.y;
+        if (Math.abs(dx) >= minD || Math.abs(dy) >= minD) continue;
+        const d2 = dx * dx + dy * dy;
+        if (d2 >= minD * minD) continue;
+
+        const invB = getUnitInvMass(b);
+        const totInv = invA + invB;
+        if (totInv <= 0) continue;
+
+        let nx, ny, d;
+        if (d2 < 0.0001) {
+          const ang = ((a.uid * 1.6180339 + b.uid * 0.7548776) % 1) * TAU;
+          nx = Math.cos(ang); ny = Math.sin(ang); d = 0;
+        } else {
+          d = Math.sqrt(d2);
+          nx = dx / d; ny = dy / d;
+        }
+
+        const overlap = minD - d;
+        const shareA = invA / totInv;
+        const shareB = invB / totInv;
+        a.x -= nx * overlap * shareA;
+        a.y -= ny * overlap * shareA;
+        b.x += nx * overlap * shareB;
+        b.y += ny * overlap * shareB;
+        if (shareA > 0) moved[i] = 1;
+        if (shareB > 0) moved[j] = 1;
+
+        // Gentle shoulder-slide for AI creeps/bots when body-blocked head-on so waves squeeze around instead of deadlocking
+        if (pass === 0 && dt > 0) {
+          const tx = -ny, ty = nx;
+          if (!a.isPlayer && !a.isWard && a.rootT <= 0 && a.stunT <= 0 && invA > invB) {
+            const fx = Math.cos(a.facing), fy = Math.sin(a.facing);
+            if (fx * nx + fy * ny > 0.35) {
+              const sgn = (fx * tx + fy * ty) >= 0 ? 1 : -1;
+              a.x += tx * sgn * 44 * dt;
+              a.y += ty * sgn * 44 * dt;
+            }
+          }
+          if (!b.isPlayer && !b.isWard && b.rootT <= 0 && b.stunT <= 0 && invB > invA) {
+            const fx = Math.cos(b.facing), fy = Math.sin(b.facing);
+            if (fx * (-nx) + fy * (-ny) > 0.35) {
+              const sgn = (fx * tx + fy * ty) >= 0 ? 1 : -1;
+              b.x += tx * sgn * 44 * dt;
+              b.y += ty * sgn * 44 * dt;
+            }
+          }
+        }
+      }
+    }
+  }
+
+  for (let i = 0; i < n; i++) {
+    if (moved[i]) resolveSolidObstacles(solid[i], 1);
+  }
 }
 
 // ===== Attack Helpers =====
@@ -3229,6 +3371,9 @@ function updateSim(dt) {
     else if (u.isNeutral) updateNeutralAI(u, dt);
     else updateLaneCreepAI(u, dt);
   }
+
+  // Solid Unit-to-Unit Body Blocking (Heroes <-> Heroes, Heroes <-> Creeps, Creeps <-> Creeps, Wards)
+  resolveUnitCollisions(dt);
 
   // Traveling straight-line Venomous Gale waves (1 hàng dọc, piercing!)
   for (const gw of galeWaves) {
@@ -4632,10 +4777,22 @@ function applyLayout(map) {
     const id = el.dataset.wid;
     const pos = (map && map[id]) || DEFAULT_LAYOUT[id];
     if (!pos) continue;
-    el.style.left = pos.left !== undefined ? pos.left + 'px' : 'auto';
-    el.style.top = pos.top !== undefined ? pos.top + 'px' : 'auto';
-    el.style.right = pos.right !== undefined ? pos.right + 'px' : 'auto';
-    el.style.bottom = pos.bottom !== undefined ? pos.bottom + 'px' : 'auto';
+    if (pos.left !== undefined) {
+      const maxL = Math.max(4, window.innerWidth - Math.max(60, el.offsetWidth || 120) - 4);
+      el.style.left = clamp(pos.left, 4, maxL) + 'px';
+      el.style.right = 'auto';
+    } else {
+      el.style.left = 'auto';
+      el.style.right = pos.right !== undefined ? pos.right + 'px' : 'auto';
+    }
+    if (pos.top !== undefined) {
+      const maxT = Math.max(4, window.innerHeight - Math.max(60, el.offsetHeight || 100) - 4);
+      el.style.top = clamp(pos.top, 4, maxT) + 'px';
+      el.style.bottom = 'auto';
+    } else {
+      el.style.top = 'auto';
+      el.style.bottom = pos.bottom !== undefined ? pos.bottom + 'px' : 'auto';
+    }
   }
 }
 function captureCurrentLayout() {
@@ -4793,6 +4950,31 @@ function fbStream(path, onData) {
 // Room & Multiplayer State
 // activeRoom = { mode: 'bot'|'private'|'public', role: 'host'|'guest', code: string|null, online: bool, slots: { rad0, rad1, dire0, dire1 }, streams: [], hbTimer: 0 }
 // Each slot: null OR { type: 'human'|'bot', peerId?, name, hero }
+const MATCH_FORMATS = {
+  '1v1': { rad: 1, dire: 1 },
+  '2v1': { rad: 2, dire: 1 },
+  '1v2': { rad: 1, dire: 2 },
+  '2v2': { rad: 2, dire: 2 }
+};
+let selectedMpFormat = '2v2';
+
+function getFormatSpec(fmt) {
+  return MATCH_FORMATS[fmt] || MATCH_FORMATS['2v2'];
+}
+function getActiveSlotKeys(fmt) {
+  const f = getFormatSpec(fmt);
+  const out = [];
+  if (f.rad >= 1) out.push('rad0');
+  if (f.rad >= 2) out.push('rad1');
+  if (f.dire >= 1) out.push('dire0');
+  if (f.dire >= 2) out.push('dire1');
+  return out;
+}
+function getMaxPlayersForFormat(fmt) {
+  const f = getFormatSpec(fmt);
+  return f.rad + f.dire;
+}
+
 let activeRoom = null;
 let mpNet = null; // { role: 'host'|'guest', code, streams: [], syncAcc: 0, inpAcc: 0, seq: 0, upgSeq: 0, talSeq: 0, lastSnap: null, pendingAct: null, lastInputs: {} }
 let chatMessages = [];
@@ -4930,6 +5112,56 @@ function syncRoomSlotsToServer() {
   fbApi('/rooms/' + activeRoom.code + '/slots', 'PUT', activeRoom.slots);
 }
 
+function setRoomFormat(newFmt, silent) {
+  if (!activeRoom || activeRoom.role !== 'host' || !MATCH_FORMATS[newFmt]) return;
+  activeRoom.format = newFmt;
+  const activeKeys = getActiveSlotKeys(newFmt);
+  const allKeys = ['rad0', 'rad1', 'dire0', 'dire1'];
+
+  // Trim inactive slots: relocate any human in a trimmed slot to an open active slot; clear bots
+  for (const sk of allKeys) {
+    if (activeKeys.includes(sk)) continue;
+    const occupant = activeRoom.slots[sk];
+    if (occupant && occupant.type === 'human') {
+      const dest = activeKeys.find(k => !activeRoom.slots[k]) || activeKeys.find(k => activeRoom.slots[k] && activeRoom.slots[k].type === 'bot');
+      if (dest) activeRoom.slots[dest] = occupant;
+    }
+    activeRoom.slots[sk] = null;
+  }
+
+  // In Play vs Bot mode, auto-fill all active empty slots with bots so 1v1 / 2v1 / 1v2 / 2v2 are ready in 1 click!
+  if (activeRoom.mode === 'bot') {
+    const used = activeKeys.map(k => activeRoom.slots[k]).filter(Boolean).map(x => x.hero);
+    for (const sk of activeKeys) {
+      if (!activeRoom.slots[sk]) {
+        const bh = pickRandomHero(used);
+        used.push(bh);
+        activeRoom.slots[sk] = { type: 'bot', name: `Bot ${HERO_DEFS[bh].name}`, hero: bh };
+      }
+    }
+  }
+
+  if (activeRoom.online && activeRoom.code) {
+    fbApi('/rooms/' + activeRoom.code + '/meta', 'PATCH', { format: newFmt });
+    syncRoomSlotsToServer();
+  }
+  renderRoomSlots();
+  if (!silent) showToast(T().fmtChanged(newFmt));
+}
+
+function syncFormatButtonsUI() {
+  document.querySelectorAll('#mpFmtBar .fmt-pill').forEach(b => {
+    b.classList.toggle('on', b.dataset.mpfmt === selectedMpFormat);
+  });
+  if (activeRoom) {
+    const isHost = activeRoom.role === 'host';
+    document.querySelectorAll('#roomFmtBar .fmt-pill').forEach(b => {
+      b.classList.toggle('on', b.dataset.rfmt === (activeRoom.format || '2v2'));
+      b.disabled = !isHost;
+    });
+  }
+}
+
 function enterRoomUI() {
   showScreen('roomScreen');
   const isMp = activeRoom.mode === 'private' || activeRoom.mode === 'public';
@@ -4946,6 +5178,7 @@ function enterRoomUI() {
   $('lobbyChatPanel').classList.toggle('hidden', !isMp);
   $('playBtn').classList.toggle('hidden', !isHost);
 
+  syncFormatButtonsUI();
   renderRoomSlots();
   buildHeroSelect();
   updateRoomStatusLine();
@@ -4954,27 +5187,33 @@ function enterRoomUI() {
 function updateRoomStatusLine() {
   if (!activeRoom) return;
   const st = $('roomStatusLine');
-  const humans = Object.values(activeRoom.slots).filter(s => s && s.type === 'human').length;
+  const fmt = activeRoom.format || '2v2';
+  const maxP = getMaxPlayersForFormat(fmt);
+  const activeKeys = getActiveSlotKeys(fmt);
+  const humans = activeKeys.map(k => activeRoom.slots[k]).filter(s => s && s.type === 'human').length;
   if (activeRoom.mode === 'public') {
-    if (activeRoom.role === 'host') st.textContent = T().msgHostingGlobal(activeRoom.code || 'LOCAL') + ` (${humans}/4)`;
-    else st.textContent = T().waitingHost + ` (${humans}/4)`;
+    if (activeRoom.role === 'host') st.textContent = T().msgHostingGlobal(activeRoom.code || 'LOCAL') + ` [${fmt} · ${humans}/${maxP}]`;
+    else st.textContent = T().waitingHost + ` [${fmt} · ${humans}/${maxP}]`;
   } else if (activeRoom.mode === 'private') {
-    if (activeRoom.role === 'host') st.textContent = `${T().modePrivate} · ${humans}/4`;
-    else st.textContent = T().waitingHost;
+    if (activeRoom.role === 'host') st.textContent = `${T().modePrivate} · ${fmt} · ${humans}/${maxP}`;
+    else st.textContent = `${T().waitingHost} [${fmt}]`;
   } else {
-    st.textContent = T().playBotSub;
+    st.textContent = `${T().playBotSub} [${fmt}]`;
   }
 }
 
 function renderRoomSlots() {
   if (!activeRoom) return;
   const isHost = activeRoom.role === 'host';
-  const renderTeam = (side, containerId, hdrId) => {
+  const fSpec = getFormatSpec(activeRoom.format || '2v2');
+  syncFormatButtonsUI();
+
+  const renderTeam = (side, containerId, hdrId, maxSide) => {
     const box = $(containerId);
     box.innerHTML = '';
-    const keys2 = side === 'rad' ? ['rad0', 'rad1'] : ['dire0', 'dire1'];
+    const keysSide = maxSide === 1 ? [side + '0'] : [side + '0', side + '1'];
     let filled = 0;
-    for (const sk of keys2) {
+    for (const sk of keysSide) {
       const s = activeRoom.slots[sk];
       if (s) filled++;
       const row = document.createElement('div');
@@ -5039,10 +5278,10 @@ function renderRoomSlots() {
       row.append(info, ctl);
       box.appendChild(row);
     }
-    $(hdrId).textContent = `${side === 'rad' ? 'RADIANT' : 'DIRE'} (${filled}/2)`;
+    $(hdrId).textContent = `${side === 'rad' ? 'RADIANT' : 'DIRE'} (${filled}/${maxSide})`;
   };
-  renderTeam('rad', 'radSlots', 'hdrRadTeam');
-  renderTeam('dire', 'direSlots', 'hdrDireTeam');
+  renderTeam('rad', 'radSlots', 'hdrRadTeam', fSpec.rad);
+  renderTeam('dire', 'direSlots', 'hdrDireTeam', fSpec.dire);
   updateRoomStatusLine();
 }
 
@@ -5050,16 +5289,23 @@ function switchMySide(targetSide) {
   if (!activeRoom) return;
   const curKey = findMySlot();
   if (!curKey || curKey.startsWith(targetSide)) return;
-  const keys2 = targetSide === 'rad' ? ['rad0', 'rad1'] : ['dire0', 'dire1'];
-  // Prefer an empty slot; if host, can also displace a bot
-  let dest = keys2.find(k => !activeRoom.slots[k]);
-  if (!dest && activeRoom.role === 'host') dest = keys2.find(k => activeRoom.slots[k] && activeRoom.slots[k].type === 'bot');
+  const fSpec = getFormatSpec(activeRoom.format || '2v2');
+  const maxSide = targetSide === 'rad' ? fSpec.rad : fSpec.dire;
+  const keysSide = maxSide === 1 ? [targetSide + '0'] : [targetSide + '0', targetSide + '1'];
+  // Prefer an empty slot; if host, can swap/displace a bot
+  let dest = keysSide.find(k => !activeRoom.slots[k]);
+  let displacedBot = null;
+  if (!dest && activeRoom.role === 'host') {
+    dest = keysSide.find(k => activeRoom.slots[k] && activeRoom.slots[k].type === 'bot');
+    if (dest) displacedBot = activeRoom.slots[dest];
+  }
   if (!dest) return;
   const meObj = activeRoom.slots[curKey];
-  activeRoom.slots[curKey] = null;
+  activeRoom.slots[curKey] = displacedBot || null;
   activeRoom.slots[dest] = meObj;
   if (activeRoom.online && activeRoom.code) {
-    fbApi('/rooms/' + activeRoom.code + '/slots/' + curKey, 'DELETE');
+    if (displacedBot) fbApi('/rooms/' + activeRoom.code + '/slots/' + curKey, 'PUT', displacedBot);
+    else fbApi('/rooms/' + activeRoom.code + '/slots/' + curKey, 'DELETE');
     fbApi('/rooms/' + activeRoom.code + '/slots/' + dest, 'PUT', meObj);
   }
   renderRoomSlots();
@@ -5067,8 +5313,9 @@ function switchMySide(targetSide) {
 
 function fillEmptyWithBots() {
   if (!activeRoom || activeRoom.role !== 'host') return;
-  const used = Object.values(activeRoom.slots).filter(Boolean).map(x => x.hero);
-  for (const sk of ['rad0', 'rad1', 'dire0', 'dire1']) {
+  const activeKeys = getActiveSlotKeys(activeRoom.format || '2v2');
+  const used = activeKeys.map(k => activeRoom.slots[k]).filter(Boolean).map(x => x.hero);
+  for (const sk of activeKeys) {
     if (!activeRoom.slots[sk]) {
       const bh = pickRandomHero(used);
       used.push(bh);
@@ -5084,7 +5331,7 @@ function openBotPrivateRoom() {
   closeRoomStreams(); closeMpNet(); unbindChat();
   const oppHero = pickRandomHero([selectedHeroId]);
   activeRoom = {
-    mode: 'bot', role: 'host', code: null, online: false, streams: [], hbTimer: 0,
+    mode: 'bot', role: 'host', format: '1v1', code: null, online: false, streams: [], hbTimer: 0,
     slots: {
       rad0: { type: 'human', peerId: MY_PEER_ID, name: playerName, hero: selectedHeroId },
       rad1: null,
@@ -5095,7 +5342,8 @@ function openBotPrivateRoom() {
   enterRoomUI();
 }
 
-async function openOnlineRoom(isPublic) {
+async function openOnlineRoom(isPublic, fmtOverride) {
+  const fmt = MATCH_FORMATS[fmtOverride] ? fmtOverride : selectedMpFormat;
   $('mpStatusMsg').textContent = isPublic ? T().msgSearching : T().msgCreatingRoom;
   let code = null;
   for (let attempt = 0; attempt < 5; attempt++) {
@@ -5107,7 +5355,7 @@ async function openOnlineRoom(isPublic) {
       rad1: null, dire0: null, dire1: null
     };
     const ok = await fbApi('/rooms/' + c, 'PUT', {
-      meta: { host: MY_PEER_ID, isPublic: !!isPublic, started: false, hb: Date.now() },
+      meta: { host: MY_PEER_ID, isPublic: !!isPublic, format: fmt, started: false, hb: Date.now() },
       slots: initSlots
     });
     if (ok) { code = c; break; }
@@ -5115,19 +5363,25 @@ async function openOnlineRoom(isPublic) {
   }
 
   closeRoomStreams(); closeMpNet();
-  const oppHero = pickRandomHero([selectedHeroId]);
   if (!code) {
     // Graceful offline/sandbox fallback so UI never dead-ends
     const localCode = randomCode();
     activeRoom = {
-      mode: isPublic ? 'public' : 'private', role: 'host', code: localCode, online: false, streams: [], hbTimer: 0,
+      mode: isPublic ? 'public' : 'private', role: 'host', format: fmt, code: localCode, online: false, streams: [], hbTimer: 0,
       slots: {
         rad0: { type: 'human', peerId: MY_PEER_ID, name: playerName, hero: selectedHeroId },
-        rad1: null,
-        dire0: { type: 'bot', name: `Bot ${HERO_DEFS[oppHero].name}`, hero: oppHero },
-        dire1: null
+        rad1: null, dire0: null, dire1: null
       }
     };
+    // Fill active slots with bots in offline fallback so user can immediately play 1v1/2v1/1v2/2v2
+    const activeKeys = getActiveSlotKeys(fmt);
+    const used = [selectedHeroId];
+    for (const sk of activeKeys) {
+      if (!activeRoom.slots[sk]) {
+        const bh = pickRandomHero(used); used.push(bh);
+        activeRoom.slots[sk] = { type: 'bot', name: `Bot ${HERO_DEFS[bh].name}`, hero: bh };
+      }
+    }
     $('mpStatusMsg').textContent = '';
     enterRoomUI();
     appendChatMessage({ txt: T().msgServerFallback }, true);
@@ -5136,7 +5390,7 @@ async function openOnlineRoom(isPublic) {
   }
 
   activeRoom = {
-    mode: isPublic ? 'public' : 'private', role: 'host', code, online: true, streams: [], hbTimer: 0,
+    mode: isPublic ? 'public' : 'private', role: 'host', format: fmt, code, online: true, streams: [], hbTimer: 0,
     slots: {
       rad0: { type: 'human', peerId: MY_PEER_ID, name: playerName, hero: selectedHeroId },
       rad1: null, dire0: null, dire1: null
@@ -5149,17 +5403,20 @@ async function openOnlineRoom(isPublic) {
 }
 
 async function startGlobalMatchmaking() {
-  $('mpStatusMsg').textContent = T().msgSearching;
+  const wantFmt = selectedMpFormat;
+  $('mpStatusMsg').textContent = T().msgSearching + ` (${wantFmt})`;
   const allRooms = await fbApi('/rooms', 'GET');
   if (allRooms && typeof allRooms === 'object') {
     const now = Date.now();
     for (const [code, room] of Object.entries(allRooms)) {
       if (!room || !room.meta || !room.meta.isPublic || room.meta.started) continue;
       if (!room.meta.hb || (now - room.meta.hb) > 45000) continue;
+      const roomFmt = room.meta.format || '2v2';
+      if (roomFmt !== wantFmt) continue;
       const slots = room.slots || {};
-      // Pick first empty slot (prefer opposite side of host for fair PvP!)
-      const order = ['dire0', 'rad1', 'dire1', 'rad0'];
-      const freeKey = order.find(k => !slots[k]);
+      const activeKeys = getActiveSlotKeys(roomFmt);
+      const prefOrder = ['dire0', 'rad1', 'dire1', 'rad0'].filter(k => activeKeys.includes(k));
+      const freeKey = prefOrder.find(k => !slots[k]);
       if (!freeKey) continue;
       $('mpStatusMsg').textContent = T().msgFoundMatch(code);
       const myObj = { type: 'human', peerId: MY_PEER_ID, name: playerName, hero: selectedHeroId };
@@ -5167,7 +5424,7 @@ async function startGlobalMatchmaking() {
       if (ok) {
         closeRoomStreams(); closeMpNet();
         slots[freeKey] = myObj;
-        activeRoom = { mode: 'public', role: 'guest', code, online: true, streams: [], hbTimer: 0, slots };
+        activeRoom = { mode: 'public', role: 'guest', format: roomFmt, code, online: true, streams: [], hbTimer: 0, slots };
         $('mpStatusMsg').textContent = '';
         bindLobbyStreams();
         bindRoomChat(code);
@@ -5176,8 +5433,8 @@ async function startGlobalMatchmaking() {
       }
     }
   }
-  // No open global room found -> host a new public global match room!
-  await openOnlineRoom(true);
+  // No open global room with this format found -> host a new public global match room!
+  await openOnlineRoom(true, wantFmt);
 }
 
 async function joinPrivateRoomByCode(codeIn) {
@@ -5187,9 +5444,11 @@ async function joinPrivateRoomByCode(codeIn) {
   const room = await fbApi('/rooms/' + code, 'GET');
   if (!room || !room.meta) { $('mpStatusMsg').textContent = T().msgRoomNotFound; return; }
   if (room.meta.started) { $('mpStatusMsg').textContent = T().msgRoomStarted; return; }
+  const roomFmt = room.meta.format || '2v2';
   const slots = room.slots || {};
-  const order = ['dire0', 'rad1', 'dire1', 'rad0'];
-  const freeKey = order.find(k => !slots[k]) || order.find(k => slots[k] && slots[k].type === 'bot');
+  const activeKeys = getActiveSlotKeys(roomFmt);
+  const prefOrder = ['dire0', 'rad1', 'dire1', 'rad0'].filter(k => activeKeys.includes(k));
+  const freeKey = prefOrder.find(k => !slots[k]) || prefOrder.find(k => slots[k] && slots[k].type === 'bot');
   if (!freeKey) { $('mpStatusMsg').textContent = T().msgRoomFull; return; }
 
   const myObj = { type: 'human', peerId: MY_PEER_ID, name: playerName, hero: selectedHeroId };
@@ -5197,7 +5456,7 @@ async function joinPrivateRoomByCode(codeIn) {
   slots[freeKey] = myObj;
 
   closeRoomStreams(); closeMpNet();
-  activeRoom = { mode: room.meta.isPublic ? 'public' : 'private', role: 'guest', code, online: true, streams: [], hbTimer: 0, slots };
+  activeRoom = { mode: room.meta.isPublic ? 'public' : 'private', role: 'guest', format: roomFmt, code, online: true, streams: [], hbTimer: 0, slots };
   $('mpStatusMsg').textContent = '';
   bindLobbyStreams();
   bindRoomChat(code);
@@ -5222,6 +5481,10 @@ function bindLobbyStreams() {
     if (!m && activeRoom.role === 'guest') {
       leaveActiveRoom(T().msgHostLeft);
       return;
+    }
+    if (m && m.format && MATCH_FORMATS[m.format] && m.format !== activeRoom.format) {
+      activeRoom.format = m.format;
+      renderRoomSlots();
     }
     if (m && m.started && activeRoom.role === 'guest' && !running) {
       beginMatchFromRoom();
@@ -5396,19 +5659,21 @@ function mpGuestApplyState(snap) {
 function beginMatchFromRoom() {
   if (!activeRoom) return;
   const slots = activeRoom.slots;
-  const radCount = ['rad0', 'rad1'].filter(k => !!slots[k]).length;
-  const direCount = ['dire0', 'dire1'].filter(k => !!slots[k]).length;
+  const activeKeys = getActiveSlotKeys(activeRoom.format || '2v2');
+  const radKeys = activeKeys.filter(k => k.startsWith('rad'));
+  const direKeys = activeKeys.filter(k => k.startsWith('dire'));
+  const radCount = radKeys.filter(k => !!slots[k]).length;
+  const direCount = direKeys.filter(k => !!slots[k]).length;
   if (activeRoom.role === 'host') {
     if (radCount === 0 || direCount === 0) {
-      // Auto-add a bot on the empty side if user clicked Start immediately in solo/public!
       const missingSide = radCount === 0 ? 'rad0' : 'dire0';
-      const used = Object.values(slots).filter(Boolean).map(x => x.hero);
+      const used = activeKeys.map(k => slots[k]).filter(Boolean).map(x => x.hero);
       const bh = pickRandomHero(used);
       slots[missingSide] = { type: 'bot', name: `Bot ${HERO_DEFS[bh].name}`, hero: bh };
       syncRoomSlotsToServer();
     }
     if (activeRoom.online && activeRoom.code) {
-      fbApi('/rooms/' + activeRoom.code + '/meta', 'PATCH', { started: true, hb: Date.now() });
+      fbApi('/rooms/' + activeRoom.code + '/meta', 'PATCH', { started: true, format: activeRoom.format || '2v2', hb: Date.now() });
     }
   }
 
@@ -5426,7 +5691,7 @@ function beginMatchFromRoom() {
   $('cancelSkillBtn').classList.add('hidden');
 
   player = null; enemyHero = null;
-  for (const sk of ['rad0', 'rad1', 'dire0', 'dire1']) {
+  for (const sk of activeKeys) {
     const s = slots[sk];
     if (!s) continue;
     const side = sk.startsWith('rad') ? 'rad' : 'dire';
@@ -5470,6 +5735,9 @@ function beginMatchFromRoom() {
   cam.locked = true;
   $('camLockBtn').classList.add('on');
   $('camLockBtn').textContent = T().lock;
+  const rN = heroes.filter(h => h.side === 'rad').length;
+  const dN = heroes.filter(h => h.side === 'dire').length;
+  $('matchFmtHud').textContent = `${rN}v${dN}`;
 
   showScreen(null);
   $('endOverlay').classList.add('hidden');
@@ -5559,6 +5827,7 @@ function applyLanguage() {
   $('btnSubMenuSet').textContent = tr.settingsSub;
 
   $('mpSub').textContent = tr.mpSub;
+  $('lblMpFmt').textContent = tr.fmtLabel;
   $('btnTxtGlobal').textContent = tr.startGlobal;
   $('btnSubGlobal').textContent = tr.startGlobalSub;
   $('btnTxtPrivate').textContent = tr.privateRoom;
@@ -5803,30 +6072,47 @@ $('camCenterBtn').addEventListener('click', e => {
   if (player) { cam.tx = player.x; cam.ty = player.y; }
 });
 
-// Main Menu & Multiplayer Navigation
-$('menuBotBtn').addEventListener('click', openBotPrivateRoom);
-$('menuMpBtn').addEventListener('click', () => {
+// Main Menu & Multiplayer Navigation (verified safe listeners)
+function safeClick(id, fn) {
+  const el = $(id);
+  if (el) el.addEventListener('click', e => { e.stopPropagation(); fn(e); });
+}
+safeClick('menuBotBtn', openBotPrivateRoom);
+safeClick('menuMpBtn', () => {
   $('mpStatusMsg').textContent = '';
   $('mpChoicePane').classList.remove('hidden');
   $('privateChoicePane').classList.add('hidden');
   showScreen('mpMenu');
 });
-$('menuSettingsBtn').addEventListener('click', openSettings);
-$('mpBackMainBtn').addEventListener('click', () => showScreen('mainMenu'));
-$('mpGlobalBtn').addEventListener('click', startGlobalMatchmaking);
-$('mpPrivateBtn').addEventListener('click', () => {
+safeClick('menuSettingsBtn', openSettings);
+safeClick('mpBackMainBtn', () => showScreen('mainMenu'));
+safeClick('mpGlobalBtn', startGlobalMatchmaking);
+safeClick('mpPrivateBtn', () => {
   $('mpStatusMsg').textContent = '';
   $('mpChoicePane').classList.add('hidden');
   $('privateChoicePane').classList.remove('hidden');
 });
-$('privBackMpBtn').addEventListener('click', () => {
+safeClick('privBackMpBtn', () => {
   $('mpStatusMsg').textContent = '';
   $('privateChoicePane').classList.add('hidden');
   $('mpChoicePane').classList.remove('hidden');
 });
-$('openRoomBtn').addEventListener('click', () => openOnlineRoom(false));
-$('joinRoomBtn').addEventListener('click', () => joinPrivateRoomByCode());
+safeClick('openRoomBtn', () => openOnlineRoom(false));
+safeClick('joinRoomBtn', () => joinPrivateRoomByCode());
 $('roomCodeInput').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); joinPrivateRoomByCode(); } });
+
+// Match Format Selector Buttons (1v1 / 2v1 / 1v2 / 2v2)
+document.querySelectorAll('#mpFmtBar .fmt-pill').forEach(btn => {
+  btn.addEventListener('click', () => {
+    selectedMpFormat = btn.dataset.mpfmt;
+    syncFormatButtonsUI();
+  });
+});
+document.querySelectorAll('#roomFmtBar .fmt-pill').forEach(btn => {
+  btn.addEventListener('click', () => {
+    setRoomFormat(btn.dataset.rfmt, false);
+  });
+});
 
 // Room Lobby Controls
 $('joinRadBtn').addEventListener('click', () => switchMySide('rad'));
@@ -6014,7 +6300,14 @@ try {
   if (sv) { savedLayout = sv; applyLayout(sv); }
 } catch (e) {}
 
-applyLanguage();
+try {
+  applyLanguage();
+} catch (e) {
+  console.error('applyLanguage init error:', e);
+}
+
+// Ensure landing menu is cleanly active & clickable on initial load
+showScreen('mainMenu');
 
 // Auto-join private room if opened with ?room=CODE invite link!
 try {
